@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { applyBranchColors } from '@/lib/gemini-engine';
+import { checkAndDeductCredits, calculateAudioCost } from '@/lib/credits';
 
 /**
  * POST /api/process
@@ -21,6 +23,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing audio file or userId' }, { status: 400 });
     }
 
+    // --- Credit Check & Deduction ---
+    // Estimate audio duration: ~16KB/s for compressed audio
+    const estimatedSeconds = Math.max(60, audioFile.size / 16000);
+    const creditsRequired = calculateAudioCost(estimatedSeconds);
+
+    const creditResult = await checkAndDeductCredits(userId, creditsRequired);
+    if (!creditResult.ok) {
+      return NextResponse.json(
+        { error: creditResult.error, creditsRequired: creditResult.creditsRequired, creditsAvailable: creditResult.creditsAvailable },
+        { status: creditResult.status }
+      );
+    }
+
     const deepgramKey = process.env.DEEPGRAM_API_KEY;
     const geminiKey = process.env.GEMINI_API_KEY;
 
@@ -30,7 +45,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Step 1: Transcribe + summarize audio with Deepgram
-    const { transcript, summary: dgSummary } = await transcribeWithDeepgram(audioFile, deepgramKey);
+    const { transcript, summary: dgSummary, durationSeconds } = await transcribeWithDeepgram(
+      audioFile,
+      deepgramKey
+    );
+
+    // Validate: require meaningful speech content
+    if (!transcript || transcript.trim().length < 15) {
+      return NextResponse.json(
+        { error: 'No clear speech detected in the audio. Please upload a file with spoken words.' },
+        { status: 400 }
+      );
+    }
 
     // Step 2: Ask Gemini to build structured insights (if configured)
     let summary = dgSummary;
@@ -54,9 +80,12 @@ export async function POST(request: NextRequest) {
       reactFlowData = buildMindMapFromTranscript(transcript, audioFile.name);
     }
 
+    // Apply branch colors for visual grouping
+    applyBranchColors(reactFlowData as { nodes: any[]; edges: any[] });
+
     return NextResponse.json({
       transcript,
-      duration: formatDuration(audioFile.size),
+      duration: typeof durationSeconds === 'number' ? formatDurationSeconds(durationSeconds) : formatDuration(audioFile.size),
       summary,
       actionItems,
       reactFlowData,
@@ -70,12 +99,12 @@ export async function POST(request: NextRequest) {
 async function transcribeWithDeepgram(
   file: File,
   apiKey: string
-): Promise<{ transcript: string; summary: string }> {
+): Promise<{ transcript: string; summary: string; durationSeconds: number | null }> {
   const arrayBuffer = await file.arrayBuffer();
   const buffer = Buffer.from(arrayBuffer);
 
   const response = await fetch(
-    'https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&summarize=v2',
+    'https://api.deepgram.com/v1/listen?model=nova-2&smart_format=true&summarize=v2&detect_language=true',
     {
       method: 'POST',
       headers: {
@@ -96,7 +125,14 @@ async function transcribeWithDeepgram(
     data?.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? '';
   const summary: string = data?.summary?.short ?? '';
 
-  return { transcript, summary };
+  const durationSeconds: number | null =
+    typeof data?.metadata?.duration === 'number'
+      ? data.metadata.duration
+      : typeof data?.results?.metadata?.duration === 'number'
+        ? data.results.metadata.duration
+        : null;
+
+  return { transcript, summary, durationSeconds };
 }
 
 /**
@@ -126,6 +162,8 @@ async function callGeminiAPI(
 
   const systemPrompt = `You are an expert content analyst. Analyze the transcript and produce structured JSON.
 
+CRITICAL LANGUAGE INSTRUCTION: First, identify the language of the provided transcript. You MUST generate the ENTIRE JSON output (summary, actionItems, and ALL mind map labels/subtitles) in the EXACT SAME LANGUAGE as the original transcript. If the transcript is in Portuguese, ALL output must be in Portuguese. If in English, output in English. If in Spanish, output in Spanish. Never mix languages.
+
 === SUMMARY ===
 Write a concise 2-4 sentence executive summary capturing the key points, decisions, and outcomes.
 
@@ -152,7 +190,7 @@ Layout rules:
 - For very deep content, you may add a 4th level at x=1600 if genuinely needed.
 
 Styling:
-- Edge type: "smoothstep", style: {"stroke": "#94a3b8", "strokeWidth": 2}.
+- Edge type: "default", style: {"stroke": "#94a3b8", "strokeWidth": 2}.
 - Sub node icons: choose relevant Google Material Symbol names (e.g., "campaign", "engineering", "security", "analytics", "payments", "trending_up", "groups", "lightbulb").
 - Sub node iconColor: alternate between "text-purple-500", "text-orange-500", "text-emerald-500", "text-blue-500", "text-rose-500".
 
@@ -252,30 +290,41 @@ Quality rules:
     },
   };
 
-  const response = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' +
-    encodeURIComponent(apiKey),
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+  const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+  for (const model of MODELS) {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=` +
+      encodeURIComponent(apiKey),
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }
+    );
+
+    if (response.status === 503) {
+      console.warn(`Gemini model ${model} returned 503 (high demand), trying next model...`);
+      continue;
     }
-  );
 
-  if (!response.ok) {
-    const errBody = await response.text();
-    throw new Error(`Gemini API error: ${response.status} — ${errBody}`);
+    if (!response.ok) {
+      const errBody = await response.text();
+      throw new Error(`Gemini API error: ${response.status} — ${errBody}`);
+    }
+
+    const data = await response.json();
+    const text: string | undefined =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    if (!text) {
+      throw new Error('Gemini response missing text content');
+    }
+
+    return text;
   }
 
-  const data = await response.json();
-  const text: string | undefined =
-    data?.candidates?.[0]?.content?.parts?.[0]?.text;
-
-  if (!text) {
-    throw new Error('Gemini response missing text content');
-  }
-
-  return text;
+  throw new Error('Gemini API failed — all models returned 503 or failed');
 }
 
 async function generateInsightsWithGemini(
@@ -402,7 +451,7 @@ function buildMindMapFromTranscript(
       id: `e-core-${id}`,
       source: 'core',
       target: id,
-      type: 'smoothstep',
+      type: 'default',
       style: { stroke: '#94a3b8', strokeWidth: 2 },
     });
 
@@ -419,7 +468,7 @@ function buildMindMapFromTranscript(
         id: `e-${id}-${leafId}`,
         source: id,
         target: leafId,
-        type: 'smoothstep',
+        type: 'default',
         style: { stroke: '#94a3b8', strokeWidth: 2 },
       });
     });
@@ -436,6 +485,17 @@ function formatDuration(fileSize: number): string {
   const estimatedMinutes = Math.max(1, Math.round((fileSize / (1024 * 1024)) * 2));
   const mins = Math.floor(estimatedMinutes);
   const secs = Math.floor((estimatedMinutes - mins) * 60);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatDurationSeconds(seconds: number): string {
+  const total = Math.max(0, Math.round(seconds));
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
@@ -466,12 +526,12 @@ function getDemoResponse(filename: string) {
         { id: 'compliance', type: 'leaf', position: { x: 1000, y: 470 }, data: { label: 'Security Compliance' } },
       ],
       edges: [
-        { id: 'e-core-marketing', source: 'core', target: 'marketing', type: 'smoothstep', style: { stroke: '#94a3b8', strokeWidth: 2 } },
-        { id: 'e-core-product', source: 'core', target: 'product', type: 'smoothstep', style: { stroke: '#94a3b8', strokeWidth: 2 } },
-        { id: 'e-marketing-influencer', source: 'marketing', target: 'influencer', type: 'smoothstep', style: { stroke: '#94a3b8', strokeWidth: 2 } },
-        { id: 'e-marketing-paid', source: 'marketing', target: 'paid-ads', type: 'smoothstep', style: { stroke: '#94a3b8', strokeWidth: 2 } },
-        { id: 'e-product-roadmap', source: 'product', target: 'roadmap', type: 'smoothstep', style: { stroke: '#94a3b8', strokeWidth: 2 } },
-        { id: 'e-product-compliance', source: 'product', target: 'compliance', type: 'smoothstep', style: { stroke: '#94a3b8', strokeWidth: 2 } },
+        { id: 'e-core-marketing', source: 'core', target: 'marketing', type: 'default', style: { stroke: '#94a3b8', strokeWidth: 2 } },
+        { id: 'e-core-product', source: 'core', target: 'product', type: 'default', style: { stroke: '#94a3b8', strokeWidth: 2 } },
+        { id: 'e-marketing-influencer', source: 'marketing', target: 'influencer', type: 'default', style: { stroke: '#94a3b8', strokeWidth: 2 } },
+        { id: 'e-marketing-paid', source: 'marketing', target: 'paid-ads', type: 'default', style: { stroke: '#94a3b8', strokeWidth: 2 } },
+        { id: 'e-product-roadmap', source: 'product', target: 'roadmap', type: 'default', style: { stroke: '#94a3b8', strokeWidth: 2 } },
+        { id: 'e-product-compliance', source: 'product', target: 'compliance', type: 'default', style: { stroke: '#94a3b8', strokeWidth: 2 } },
       ],
     },
   };

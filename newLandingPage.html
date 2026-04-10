@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NexusMap - Stop taking notes. Start seeing the big picture.</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,400;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#137fec",
+                        "surface": "#fcfcfd",
+                        "accent": "#0ea5e9",
+                        "editorial-black": "#0f172a",
+                    },
+                    fontFamily: {
+                        "display": ["Lexend", "sans-serif"],
+                        "serif": ["Crimson Pro", "serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0px",
+                        "lg": "0px",
+                        "xl": "0px",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        @layer utilities {
+            .editorial-tracking {
+                letter-spacing: -0.04em;
+            }
+            .magazine-border {
+                border-width: 1px;
+                border-color: #e2e8f0;
+            }
+            .drop-cap::first-letter {
+                float: left;
+                font-size: 4.5rem;
+                line-height: 1;
+                font-weight: 900;
+                padding-right: 12px;
+                color: #137fec;
+                font-family: 'Lexend', sans-serif;
+            }
+            @keyframes pulse-contained {
+                0% { box-shadow: 0 0 0 0 rgba(19, 127, 236, 0.1); border-color: rgba(19, 127, 236, 0.4); }
+                50% { box-shadow: 0 0 15px 2px rgba(19, 127, 236, 0.25); border-color: rgba(19, 127, 236, 0.8); }
+                100% { box-shadow: 0 0 0 0 rgba(19, 127, 236, 0.1); border-color: rgba(19, 127, 236, 0.4); }
+            }
+            .animate-pulse-contained {
+                animation: pulse-contained 2.5s infinite ease-in-out;
+            }
+            .custom-scrollbar::-webkit-scrollbar {
+                width: 4px;
+            }
+            .custom-scrollbar::-webkit-scrollbar-track {
+                background: #f1f1f1;
+            }
+            .custom-scrollbar::-webkit-scrollbar-thumb {
+                background: #cbd5e1;
+            }
+            .pro-card-glow {
+                box-shadow: 0 0 40px -10px rgba(19, 127, 236, 0.3);
+                border: 1px solid rgba(19, 127, 236, 0.2);
+            }
+        }
+    </style>
+</head>
+<body class="bg-surface font-display text-editorial-black antialiased selection:bg-primary/20">
+<header class="fixed top-0 z-[100] w-full bg-white/80 backdrop-blur-xl border-b border-slate-200/60">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="flex items-center justify-between h-16 md:h-20">
+<div class="flex items-center gap-2">
+<div class="size-8 bg-primary flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-xl">account_tree</span>
+</div>
+<span class="text-xl font-black tracking-tighter uppercase italic">NexusMap</span>
+</div>
+<nav class="hidden lg:flex items-center gap-12">
+<a class="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" href="#how-it-works">How it Works</a>
+<a class="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" href="#features">Features</a>
+<a class="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" href="#pricing">Pricing</a>
+</nav>
+<div class="flex items-center gap-8">
+<a class="text-[11px] font-bold uppercase tracking-widest text-slate-900" href="#">Log In</a>
+<button class="bg-primary text-white px-6 py-2.5 text-[11px] font-black uppercase tracking-widest hover:bg-black transition-all">
+                        Start Mapping
+                    </button>
+</div>
+</div>
+</div>
+</header>
+<main>
+<section class="pt-32 pb-24 px-6 lg:px-12 max-w-[1400px] mx-auto text-center">
+<div class="mb-8 flex justify-center">
+<span class="px-3 py-1 border border-primary text-primary text-[10px] font-black uppercase tracking-[0.2em]">Product-Led Intelligence</span>
+</div>
+<h1 class="text-5xl md:text-7xl lg:text-8xl font-black editorial-tracking leading-[0.9] uppercase mb-8">
+                Stop taking notes.<br/> <span class="text-primary italic">See the big picture.</span>
+</h1>
+<p class="max-w-3xl mx-auto font-serif text-xl md:text-2xl italic text-slate-500 mb-16">
+                Turn messy meetings, lectures, and voice notes into interactive mind maps and actionable tasks. Drop an audio file below to see the magic.
+            </p>
+<div class="max-w-3xl mx-auto">
+<div class="border-[3px] border-dashed border-primary/40 rounded-2xl p-20 bg-white animate-pulse-contained cursor-pointer transition-all hover:bg-slate-50/50 group relative overflow-hidden">
+<div class="flex flex-col items-center gap-6 relative z-10">
+<div class="size-20 bg-primary/10 rounded-full flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-4xl">upload_file</span>
+</div>
+<div>
+<h3 class="text-2xl font-black uppercase tracking-tight mb-2">Drop your audio here (MP3, WAV, M4A)</h3>
+<p class="text-slate-400 font-bold text-sm uppercase tracking-widest">Or click to browse. Max 50MB.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="py-32 border-t border-slate-200" id="how-it-works">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-16 items-start">
+<div class="lg:col-span-5">
+<h2 class="text-4xl font-black uppercase editorial-tracking leading-tight mb-8">HOW IT WORKS</h2>
+<p class="font-serif text-2xl text-slate-800 drop-cap leading-relaxed mb-12">
+                            Drop your audio and watch the magic happen. NexusMap doesn't just transcribe; it interprets the semantic logic of natural speech to build a visual architecture of your conversation in seconds.
+                        </p>
+<div class="space-y-12">
+<div>
+<span class="text-[10px] font-black uppercase tracking-[0.3em] text-primary block mb-4">01 / UPLOAD ANYTHING</span>
+<p class="text-sm text-slate-500 leading-relaxed italic font-medium">Drop your meeting recordings, voice memos, or podcasts in over 50 languages directly into the canvas.</p>
+</div>
+<div>
+<span class="text-[10px] font-black uppercase tracking-[0.3em] text-primary block mb-4">02 / AI EXTRACTION</span>
+<p class="text-sm text-slate-500 leading-relaxed italic font-medium">Our engine listens, understands context, and automatically pulls out the core concepts and actionable tasks.</p>
+</div>
+<div>
+<span class="text-[10px] font-black uppercase tracking-[0.3em] text-primary block mb-4">03 / EXPLORE &amp; EDIT</span>
+<p class="text-sm text-slate-500 leading-relaxed italic font-medium">Interact with a fully editable mind map. Connect new ideas, change colors, and export to high-res formats.</p>
+</div>
+</div>
+</div>
+<div class="lg:col-span-7 grid grid-cols-12 gap-6 h-fit">
+<div class="col-span-8 aspect-[4/3] bg-editorial-black magazine-border relative group overflow-hidden shadow-2xl">
+<img alt="Data-optimized audio waveform with digital grid lines" class="w-full h-full object-cover opacity-80" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvPZ66OUkHBMBI7hCd9JGAIHw8bOWscqmZGrZEzEhjmJPCDoyUz2cwxs5FfwfHLwT8SFnwoSLN9QsSnrdiAZ9eV4GK0I68Xumx_vZXg9bEPjHnFcHpVlI3jUDUs3-PPurOp7bnEzWG_px3XcHxCbOMIKOZYBtGUP-WFIyFgs-SRlXFplWe8RPH5tW3ZUERqNx963tKE-smVlbOYcQtL3zn4D73OT_6lqeMLDwpf4W0i7BYqn8GTkfBpYFhdNySXSTSmU7rJTTPS9A"/>
+<div class="absolute inset-0 bg-gradient-to-tr from-primary/20 via-transparent to-transparent mix-blend-overlay"></div>
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<div class="w-full px-12 opacity-40">
+<div class="flex items-end gap-1 h-24">
+<div class="w-1 bg-primary h-[30%]"></div>
+<div class="w-1 bg-primary h-[60%]"></div>
+<div class="w-1 bg-primary h-[45%]"></div>
+<div class="w-1 bg-primary h-[90%]"></div>
+<div class="w-1 bg-primary h-[70%]"></div>
+<div class="w-1 bg-primary h-[40%]"></div>
+<div class="w-1 bg-primary h-[85%]"></div>
+<div class="w-1 bg-primary h-[20%]"></div>
+<div class="w-1 bg-primary h-[50%]"></div>
+<div class="w-1 bg-primary h-[75%]"></div>
+</div>
+</div>
+</div>
+<div class="absolute bottom-6 left-6 text-white">
+<span class="text-[9px] font-bold uppercase tracking-widest block mb-1 opacity-70">Extraction Phase</span>
+<h4 class="text-lg font-black italic">Acoustic Optimization</h4>
+</div>
+</div>
+<div class="col-start-4 col-span-9 -mt-20 aspect-[4/3] bg-white magazine-border relative group overflow-hidden shadow-2xl z-10 border-4 border-white">
+<img alt="Precision UI diagram showing structured node clusters" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCQwDiJbpUfuqz5ojIJmqyYGgCRQdjZuK8LC69YA9Ty-hFiWlO4GrPRtOsljXXJBY226G03T_cLlfsZMvPyxyBK6kwUBhZZv3e3s-_rhJu06JOFAC69rL7Gs2EXxHm6ZIOWsbecfVLzRaYWvY17-0Q3kC--gdhnQUycIFV140tw20Z3V7dSHOfDETKwa2_MCvKaKBfS-CSkpe-OOU9xHJNdIjCljn14XlKOKiuRDWic8zDiGKEYL9qoGQWvtqvVsKypzY7Evaq1LFg"/>
+<div class="absolute inset-0 bg-slate-50/30"></div>
+<div class="absolute bottom-6 left-6 text-editorial-black">
+<span class="text-[9px] font-bold uppercase tracking-widest block mb-1 text-primary">Output Render</span>
+<h4 class="text-lg font-black italic">Node Architecture</h4>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="py-32 bg-slate-50" id="features">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="mb-20 text-center">
+<h2 class="text-4xl md:text-5xl font-black uppercase editorial-tracking">Everything you need <br/>to think better.</h2>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-px bg-slate-200 border border-slate-200 shadow-sm overflow-hidden">
+<div class="p-16 bg-gradient-to-br from-white to-blue-50/30 group hover:bg-white transition-all">
+<div class="size-14 bg-blue-50 flex items-center justify-center mb-8 border border-blue-100">
+<span class="material-symbols-outlined text-primary text-3xl">grid_view</span>
+</div>
+<h3 class="text-2xl font-black uppercase mb-4 tracking-tighter">Interactive Canvas</h3>
+<p class="text-slate-500 font-medium leading-relaxed italic">Not just a static image. Move nodes, edit text, and build upon the AI's foundation.</p>
+</div>
+<div class="p-16 bg-gradient-to-br from-white to-slate-50 group hover:bg-white transition-all">
+<div class="size-14 bg-slate-50 flex items-center justify-center mb-8 border border-slate-100">
+<span class="material-symbols-outlined text-primary text-3xl">checklist_rtl</span>
+</div>
+<h3 class="text-2xl font-black uppercase mb-4 tracking-tighter">Action Items &amp; Deadlines</h3>
+<p class="text-slate-500 font-medium leading-relaxed italic">Never miss a task. AI automatically detects who needs to do what, and by when.</p>
+</div>
+<div class="p-16 bg-gradient-to-br from-white to-slate-50 group hover:bg-white transition-all">
+<div class="size-14 bg-slate-50 flex items-center justify-center mb-8 border border-slate-100">
+<span class="material-symbols-outlined text-primary text-3xl">language_pinyin</span>
+</div>
+<h3 class="text-2xl font-black uppercase mb-4 tracking-tighter">Universal Language</h3>
+<p class="text-slate-500 font-medium leading-relaxed italic">Speak in Portuguese, read in English. Our AI perfectly handles multi-language inputs.</p>
+</div>
+<div class="p-16 bg-gradient-to-br from-white to-blue-50/30 group hover:bg-white transition-all">
+<div class="size-14 bg-blue-50 flex items-center justify-center mb-8 border border-blue-100">
+<span class="material-symbols-outlined text-primary text-3xl">file_export</span>
+</div>
+<h3 class="text-2xl font-black uppercase mb-4 tracking-tighter">High-Res Export</h3>
+<p class="text-slate-500 font-medium leading-relaxed italic">Download your maps in vector formats (SVG/PDF) ready for your next big presentation.</p>
+</div>
+</div>
+</div>
+</section>
+<section class="py-32 bg-white" id="pricing">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="text-center mb-16">
+<h2 class="text-5xl font-black uppercase editorial-tracking mb-4">Simple, Pay-As-You-Go Pricing.</h2>
+<p class="text-xl text-slate-500 font-serif italic">No monthly subscriptions. Pay only for the minutes you process. 1 Minute = 1 Credit.</p>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-5xl mx-auto">
+<div class="p-12 border border-slate-200 flex flex-col justify-between hover:border-primary transition-colors bg-white">
+<div>
+<h3 class="text-xs font-black uppercase tracking-[0.3em] text-slate-400 mb-8">Starter</h3>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="text-5xl font-black">$9.90</span>
+</div>
+<p class="text-sm font-bold text-slate-500 uppercase tracking-widest mb-10">Perfect for occasional use.</p>
+<ul class="space-y-6">
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-600"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> 50 Credits (Audio Minutes)</li>
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-600"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> Unlimited Map Editing</li>
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-600"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> Standard Exports</li>
+</ul>
+</div>
+<button class="mt-12 w-full border-2 border-editorial-black py-4 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-editorial-black hover:text-white transition-all">BUY STARTER</button>
+</div>
+<div class="p-12 bg-editorial-black text-white relative flex flex-col justify-between pro-card-glow overflow-hidden group">
+<div class="relative z-10">
+<div class="flex justify-between items-start mb-8">
+<h3 class="text-xs font-black uppercase tracking-[0.3em] text-primary">Pro</h3>
+<span class="px-3 py-1 bg-primary text-white text-[9px] font-black uppercase tracking-widest">Most Popular</span>
+</div>
+<div class="flex items-baseline gap-2 mb-2">
+<span class="text-5xl font-black">$29.90</span>
+</div>
+<p class="text-sm font-bold text-slate-400 uppercase tracking-widest mb-10">For professionals and heavy learners.</p>
+<ul class="space-y-6">
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-300"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> 215 Credits (Audio Minutes)</li>
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-300"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> Unlimited Map Editing</li>
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-300"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> Action Items Extraction</li>
+<li class="flex items-center gap-3 text-[11px] font-black uppercase tracking-widest text-slate-300"><span class="material-symbols-outlined text-primary text-lg">check_circle</span> High-Res Vector Exports</li>
+</ul>
+</div>
+<button class="mt-12 w-full bg-primary text-white py-4 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white hover:text-editorial-black transition-all shadow-[0_0_20px_rgba(19,127,236,0.3)] relative z-10">BUY PRO</button>
+</div>
+</div>
+</div>
+</section>
+<section class="py-32 bg-editorial-black text-white text-center">
+<div class="max-w-4xl mx-auto px-6">
+<h2 class="text-5xl md:text-7xl font-black uppercase editorial-tracking leading-tight mb-8">Ready to map <br/><span class="italic text-primary">your mind?</span></h2>
+<p class="text-xl text-slate-400 font-serif italic mb-12">Join the thinkers who are turning hours of audio into instant visual intelligence.</p>
+<button class="bg-primary text-white px-12 py-6 text-sm font-black uppercase tracking-widest hover:bg-white hover:text-editorial-black transition-all" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                    Create Free Account
+                </button>
+</div>
+</section>
+</main>
+<footer class="bg-surface border-t border-slate-200 py-24">
+<div class="max-w-[1400px] mx-auto px-6 lg:px-12">
+<div class="flex flex-col md:flex-row justify-between items-start gap-16 border-b border-slate-200 pb-16">
+<div class="max-w-xs">
+<div class="flex items-center gap-2 mb-6">
+<div class="size-6 bg-primary flex items-center justify-center text-white">
+<span class="material-symbols-outlined text-sm">account_tree</span>
+</div>
+<span class="text-lg font-black tracking-tighter uppercase italic">NexusMap</span>
+</div>
+<p class="text-sm text-slate-500 font-serif italic leading-relaxed">
+                        Elevating conversation to architecture. Product-led intelligence for the next era of intellectual labor.
+                    </p>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-3 gap-16">
+<div class="space-y-6">
+<h5 class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Navigation</h5>
+<ul class="space-y-4 text-xs font-bold uppercase tracking-widest">
+<li><a class="hover:text-primary transition-colors" href="#how-it-works">How it works</a></li>
+<li><a class="hover:text-primary transition-colors" href="#pricing">Pricing</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Contact</a></li>
+</ul>
+</div>
+<div class="space-y-6">
+<h5 class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Legal</h5>
+<ul class="space-y-4 text-xs font-bold uppercase tracking-widest">
+<li><a class="hover:text-primary transition-colors" href="#">Terms of Service</a></li>
+<li><a class="hover:text-primary transition-colors" href="#">Privacy Policy</a></li>
+</ul>
+</div>
+<div class="space-y-6">
+<h5 class="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Network</h5>
+<div class="flex gap-4">
+<a class="size-10 border border-slate-200 flex items-center justify-center hover:border-editorial-black hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-lg">alternate_email</span>
+</a>
+<a class="size-10 border border-slate-200 flex items-center justify-center hover:border-editorial-black hover:text-primary transition-all" href="#">
+<span class="material-symbols-outlined text-lg">public</span>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-12 flex flex-col md:flex-row justify-between items-center gap-6">
+<p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">© 2024 NexusMap Intelligence</p>
+<p class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 italic underline decoration-primary">Architecting Dialogue</p>
+</div>
+</div>
+</footer>
+
+</body></html>
