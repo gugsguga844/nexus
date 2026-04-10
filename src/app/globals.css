@@ -44,6 +44,25 @@
   font-family: 'Lexend', sans-serif;
 }
 
+@keyframes pulse-contained {
+  0% {
+    box-shadow: 0 0 0 0 rgba(19, 127, 236, 0.1);
+    border-color: rgba(19, 127, 236, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 15px 2px rgba(19, 127, 236, 0.25);
+    border-color: rgba(19, 127, 236, 0.8);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(19, 127, 236, 0.1);
+    border-color: rgba(19, 127, 236, 0.4);
+  }
+}
+
+.animate-pulse-contained {
+  animation: pulse-contained 2.5s infinite ease-in-out;
+}
+
 .glass-panel {
   background: rgba(255, 255, 255, 0.8);
   backdrop-filter: blur(12px);
@@ -51,6 +70,11 @@
 
 .credit-card-glow {
   box-shadow: 0 0 20px rgba(19, 91, 236, 0.1);
+}
+
+.pro-card-glow {
+  box-shadow: 0 0 40px -10px rgba(19, 127, 236, 0.3);
+  border: 1px solid rgba(19, 127, 236, 0.2);
 }
 
 /* Custom Scrollbar */
@@ -68,4 +92,24 @@
 /* React Flow overrides */
 .react-flow__background {
   background-color: transparent !important;
+}
+
+/* Shimmer animation for loading skeletons */
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.5s infinite;
+}
+
+html[data-exporting="true"] [data-node-row][data-has-subtitle="false"] {
+  align-items: center !important;
+}
+
+html[data-exporting="true"] [data-node-text-stack][data-has-subtitle="false"] {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: center !important;
 }

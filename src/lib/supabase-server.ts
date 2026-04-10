@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
 
 export async function createServerSupabase() {
@@ -25,3 +26,15 @@ export async function createServerSupabase() {
     }
   );
 }
+
+/**
+ * Admin Supabase client using the service role key.
+ * Bypasses RLS — use only for trusted server-side operations (webhooks, credit updates).
+ */
+export function createAdminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+}
+

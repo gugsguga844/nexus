@@ -1,0 +1,120 @@
+<!DOCTYPE html><html class="light" lang="en"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>NexusMap - Audio Ready</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#135bec",
+                        "background-light": "#f8fafc",
+                        "background-dark": "#101622",
+                    },
+                    fontFamily: {
+                        "display": ["Space Grotesk", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .mind-map-pattern {
+            background-image: radial-gradient(circle at 2px 2px, rgba(19, 91, 236, 0.05) 1px, transparent 0);
+            background-size: 32px 32px;
+        }
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased overflow-hidden min-h-screen flex items-center justify-center p-4">
+<div class="fixed inset-0 z-0 overflow-hidden pointer-events-none opacity-40">
+<div class="absolute inset-0 mind-map-pattern"></div>
+<div class="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[120px]"></div>
+<div class="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-purple-500/10 rounded-full blur-[120px]"></div>
+</div>
+<div class="relative z-10 w-full max-w-lg animate-in fade-in zoom-in duration-300">
+<div class="bg-white rounded-[2rem] shadow-2xl shadow-primary/10 border border-slate-200/60 overflow-hidden">
+<div class="h-2 w-full bg-gradient-to-r from-primary via-blue-400 to-purple-500"></div>
+<div class="p-8 md:p-12">
+<div class="flex justify-center mb-8">
+<div class="relative">
+<div class="absolute inset-0 bg-primary/20 blur-2xl rounded-full"></div>
+<div class="relative bg-white p-5 rounded-2xl shadow-xl shadow-primary/20 border border-primary/10">
+<span class="material-symbols-outlined text-primary text-5xl font-light">
+                                check_circle
+                            </span>
+</div>
+<span class="material-symbols-outlined absolute -bottom-1 -left-4 text-blue-300 text-xl">auto_awesome</span>
+</div>
+</div>
+<div class="text-center space-y-4">
+<h2 class="text-3xl md:text-4xl font-bold text-slate-900 tracking-tight leading-tight">
+                        Audio ready for mapping! 🚀
+                    </h2>
+<p class="text-lg text-slate-500 leading-relaxed max-w-sm mx-auto">
+                        Create your free account to unlock your interactive <span class="text-slate-900 font-semibold">Mind Map</span>, <span class="text-slate-900 font-semibold">Summaries</span>, and <span class="text-slate-900 font-semibold">Action Items</span>. 
+                    </p>
+<div class="inline-flex items-center gap-2 px-4 py-2 bg-primary/5 border border-primary/10 rounded-full mt-2">
+<span class="material-symbols-outlined text-primary text-lg">redeem</span>
+<span class="text-sm font-bold text-primary tracking-wide">You will get 15 Free Credits to start.</span>
+</div>
+</div>
+<div class="mt-10 space-y-4">
+<a class="group relative flex items-center justify-center w-full bg-primary hover:bg-blue-600 text-white py-4 px-6 rounded-2xl font-bold text-lg transition-all shadow-xl shadow-primary/25 hover:shadow-primary/40 overflow-hidden" href="#" style="">
+<span class="relative z-10 flex items-center gap-2" style="">
+                            Claim 15 Free Credits &amp; Sing Up<br><span class="material-symbols-outlined group-hover:translate-x-1 transition-transform" style="">arrow_forward</span>
+</span>
+</a>
+<div class="text-center pt-2">
+<p class="text-slate-400 text-sm font-medium" style="">
+                            Already have an account? 
+                            <a class="text-primary hover:text-blue-700 font-bold transition-colors ml-1" href="#" style="">Sign in here.</a>
+</p>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-4 mt-10 pt-8 border-t border-slate-100">
+<div class="text-center">
+<span class="material-symbols-outlined text-slate-400 text-xl block mb-1" style="">psychology</span>
+<span class="text-[10px] uppercase font-bold tracking-wider text-slate-400" style="">AI Logic</span>
+</div>
+<div class="text-center">
+<span class="material-symbols-outlined text-slate-400 text-xl block mb-1" style="">bolt</span>
+<span class="text-[10px] uppercase font-bold tracking-wider text-slate-400" style="">Instant</span>
+</div>
+<div class="text-center">
+<span class="material-symbols-outlined text-slate-400 text-xl block mb-1" style="">share</span>
+<span class="text-[10px] uppercase font-bold tracking-wider text-slate-400" style="">Exportable</span>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-6 text-center">
+<button class="text-slate-400 hover:text-slate-600 text-sm transition-colors flex items-center justify-center mx-auto gap-1" style="">
+<span class="material-symbols-outlined text-sm" style="">close</span>
+                Dismiss for now
+            </button>
+</div>
+</div>
+<div class="fixed bottom-8 left-0 right-0 text-center pointer-events-none">
+<div class="flex items-center justify-center gap-2 opacity-30">
+<span class="material-symbols-outlined text-lg" style="">hub</span>
+<span class="font-bold tracking-widest text-xs uppercase" style="">NexusMap AI</span>
+</div>
+</div>
+
+</body></html>

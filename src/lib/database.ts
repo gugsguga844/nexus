@@ -68,6 +68,21 @@ export async function deleteNexus(userId: string, nexusId: string): Promise<void
   if (error) throw error;
 }
 
+export async function updateNexusReactFlowData(
+  userId: string,
+  nexusId: string,
+  reactFlowData: { nodes: object[]; edges: object[]; _theme?: unknown }
+): Promise<void> {
+  const supabase = getClient();
+  const { error } = await supabase
+    .from('nexus')
+    .update({ react_flow_data: reactFlowData })
+    .eq('id', nexusId)
+    .eq('user_id', userId);
+
+  if (error) throw error;
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapRow(row: any): NexusDocument {
   return {

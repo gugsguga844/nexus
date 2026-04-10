@@ -1,0 +1,72 @@
+{
+    "brand": {
+        "tagline": "AI Mind Mapping"
+    },
+    "nav": {
+        "library": "Library",
+        "credits": "Credits",
+        "settings": "Settings"
+    },
+    "workspace": {
+        "title": "Workspace",
+        "searchPlaceholder": "Search mind maps...",
+        "creditsRemaining": "{count} Credits Remaining",
+        "uploadNewAudio": "Upload New Audio",
+        "recentConversions": "Recent Conversions",
+        "recentConversionsDesc": "Manage and explore your generated visual mind maps and transcripts.",
+        "allDates": "All Dates",
+        "sourceAll": "Source: All",
+        "statusCompleted": "Status: Completed",
+        "loadMore": "Load More Conversions",
+        "loadingWorkspace": "Loading workspace...",
+        "loadingMindMap": "Loading mind map..."
+    },
+    "credits": {
+        "title": "Credits & Billing",
+        "subtitle": "Refill your credits and view your transaction history.",
+        "currentBalance": "Current Balance",
+        "creditsLabel": "Credits",
+        "creditExplanation": "1 Credit = 1 Minute of high-fidelity audio mapping",
+        "autoRefillOff": "Auto-refill: Off",
+        "choosePackage": "Choose a Credit Package",
+        "mostPopular": "Most Popular",
+        "purchasePack": "Purchase Pack",
+        "transactionHistory": "Transaction History",
+        "downloadReceipts": "Download All Receipts",
+        "starterName": "Starter Bundle",
+        "starterDesc": "Perfect for quick small projects.",
+        "proName": "Pro Creator",
+        "proDesc": "Ideal for regular meeting mapping.",
+        "enterpriseName": "Enterprise Pack",
+        "enterpriseDesc": "For teams and large archives."
+    },
+    "dashboard": {
+        "export": "Export",
+        "share": "Share",
+        "viewInsights": "View Insights",
+        "saveMap": "Save Map",
+        "saving": "Saving...",
+        "saved": "Saved",
+        "addNode": "Add Node",
+        "editHint": "Double-click to edit · Right-click for toolbar",
+        "mapUpdated": "Map updated with new context"
+    },
+    "upload": {
+        "title": "Upload Audio",
+        "dragDrop": "Drag & drop your audio file here",
+        "or": "or",
+        "browse": "Browse Files",
+        "supportedFormats": "Supports MP3, WAV, M4A, OGG up to 200MB",
+        "processing": "Processing your audio...",
+        "transcribing": "Transcribing with AI...",
+        "generating": "Generating mind map..."
+    },
+    "common": {
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "close": "Close",
+        "user": "User",
+        "anonymous": "Anonymous"
+    }
+}

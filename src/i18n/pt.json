@@ -1,0 +1,72 @@
+{
+    "brand": {
+        "tagline": "Mapas Mentais com IA"
+    },
+    "nav": {
+        "library": "Biblioteca",
+        "credits": "Créditos",
+        "settings": "Configurações"
+    },
+    "workspace": {
+        "title": "Área de Trabalho",
+        "searchPlaceholder": "Buscar mapas mentais...",
+        "creditsRemaining": "{count} Créditos Restantes",
+        "uploadNewAudio": "Novo Upload",
+        "recentConversions": "Conversões Recentes",
+        "recentConversionsDesc": "Gerencie e explore seus mapas mentais e transcrições gerados.",
+        "allDates": "Todas as Datas",
+        "sourceAll": "Fonte: Todas",
+        "statusCompleted": "Status: Concluído",
+        "loadMore": "Carregar Mais",
+        "loadingWorkspace": "Carregando área de trabalho...",
+        "loadingMindMap": "Carregando mapa mental..."
+    },
+    "credits": {
+        "title": "Créditos & Faturamento",
+        "subtitle": "Recarregue seus créditos e veja seu histórico de transações.",
+        "currentBalance": "Saldo Atual",
+        "creditsLabel": "Créditos",
+        "creditExplanation": "1 Crédito = 1 Minuto de mapeamento de áudio em alta fidelidade",
+        "autoRefillOff": "Recarga automática: Desligada",
+        "choosePackage": "Escolha um Pacote de Créditos",
+        "mostPopular": "Mais Popular",
+        "purchasePack": "Comprar Pacote",
+        "transactionHistory": "Histórico de Transações",
+        "downloadReceipts": "Baixar Todos os Recibos",
+        "starterName": "Pacote Inicial",
+        "starterDesc": "Perfeito para projetos rápidos e pequenos.",
+        "proName": "Pro Creator",
+        "proDesc": "Ideal para mapeamento regular de reuniões.",
+        "enterpriseName": "Pacote Empresarial",
+        "enterpriseDesc": "Para equipes e grandes arquivos."
+    },
+    "dashboard": {
+        "export": "Exportar",
+        "share": "Compartilhar",
+        "viewInsights": "Ver Insights",
+        "saveMap": "Salvar Mapa",
+        "saving": "Salvando...",
+        "saved": "Salvo",
+        "addNode": "Adicionar Nó",
+        "editHint": "Clique duplo para editar · Clique direito para o menu",
+        "mapUpdated": "Mapa atualizado com novo contexto"
+    },
+    "upload": {
+        "title": "Upload de Áudio",
+        "dragDrop": "Arraste e solte seu arquivo de áudio aqui",
+        "or": "ou",
+        "browse": "Procurar Arquivos",
+        "supportedFormats": "Suporta MP3, WAV, M4A, OGG até 200MB",
+        "processing": "Processando seu áudio...",
+        "transcribing": "Transcrevendo com IA...",
+        "generating": "Gerando mapa mental..."
+    },
+    "common": {
+        "delete": "Excluir",
+        "cancel": "Cancelar",
+        "confirm": "Confirmar",
+        "close": "Fechar",
+        "user": "Usuário",
+        "anonymous": "Anônimo"
+    }
+}
