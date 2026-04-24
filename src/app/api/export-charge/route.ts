@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabase, createAdminClient } from '@/lib/supabase-server';
+import { createServerSupabase } from '@/lib/supabase-server';
+import { checkAndDeductCredits } from '@/lib/credits';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const EXPORT_COST_CREDITS = 5;
 
@@ -15,6 +17,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const rateLimit = checkRateLimit({
+      key: `export-charge:${user.id}`,
+      limit: 20,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many export requests. Please wait a moment and try again.' }, { status: 429 });
+    }
+
     const body = await request.json().catch(() => ({}));
     const format = body?.format as string | undefined;
 
@@ -22,37 +33,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid format' }, { status: 400 });
     }
 
-    const supabaseAdmin = createAdminClient();
-
-    const { data: profile, error: profileError } = await supabaseAdmin
-      .from('profiles')
-      .select('credits')
-      .eq('id', user.id)
-      .single();
-
-    if (profileError || !profile) {
-      return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
-    }
-
-    const creditsAvailable = profile.credits || 0;
-    if (creditsAvailable < EXPORT_COST_CREDITS) {
+    const charge = await checkAndDeductCredits(user.id, EXPORT_COST_CREDITS, 'export_charge', { format });
+    if (!charge.ok) {
       return NextResponse.json(
         {
-          error: 'Insufficient credits',
-          creditsRequired: EXPORT_COST_CREDITS,
-          creditsAvailable,
+          error: charge.error,
+          creditsRequired: charge.creditsRequired,
+          creditsAvailable: charge.creditsAvailable,
         },
-        { status: 402 }
+        { status: charge.status }
       );
-    }
-
-    const { error: deductError } = await supabaseAdmin
-      .from('profiles')
-      .update({ credits: creditsAvailable - EXPORT_COST_CREDITS })
-      .eq('id', user.id);
-
-    if (deductError) {
-      return NextResponse.json({ error: 'Credit deduction failed' }, { status: 500 });
     }
 
     return NextResponse.json({ ok: true, creditsDeducted: EXPORT_COST_CREDITS });

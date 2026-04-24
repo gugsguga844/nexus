@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { createServerSupabase } from '@/lib/supabase-server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * POST /api/checkout
@@ -7,7 +9,7 @@ import Stripe from 'stripe';
  * Creates a Stripe Checkout Session for credit packages.
  * Uses PPP strategy: USD for default, BRL for pt-BR locale.
  *
- * Body: { packageId: 'starter' | 'pro', locale: 'en' | 'pt', userId: string }
+ * Body: { packageId: 'starter' | 'pro', locale: 'en' | 'pt' }
  *
  * Required env vars:
  *   STRIPE_SECRET_KEY
@@ -35,7 +37,26 @@ const PACKAGES = {
 
 export async function POST(request: NextRequest) {
     try {
-        const { packageId, locale, userId } = await request.json();
+        const supabase = await createServerSupabase();
+        const {
+            data: { user },
+            error: userError,
+        } = await supabase.auth.getUser();
+
+        if (userError || !user) {
+            return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+
+        const rateLimit = checkRateLimit({
+            key: `checkout:${user.id}`,
+            limit: 10,
+            windowMs: 10 * 60 * 1000,
+        });
+        if (!rateLimit.ok) {
+            return NextResponse.json({ error: 'Too many checkout attempts. Please wait a moment and try again.' }, { status: 429 });
+        }
+
+        const { packageId, locale } = await request.json();
 
         const stripeKey = process.env.STRIPE_SECRET_KEY;
         if (!stripeKey) {
@@ -45,10 +66,6 @@ export async function POST(request: NextRequest) {
         const pkg = PACKAGES[packageId as keyof typeof PACKAGES];
         if (!pkg) {
             return NextResponse.json({ error: 'Invalid package' }, { status: 400 });
-        }
-
-        if (!userId) {
-            return NextResponse.json({ error: 'Missing userId' }, { status: 400 });
         }
 
         const stripe = new Stripe(stripeKey);
@@ -79,7 +96,7 @@ export async function POST(request: NextRequest) {
             success_url: `${appUrl}/workspace/credits?session_id={CHECKOUT_SESSION_ID}&success=true`,
             cancel_url: `${appUrl}/workspace/credits?cancelled=true`,
             metadata: {
-                userId,
+                userId: user.id,
                 packageId,
                 creditsToAdd: String(pkg.credits),
             },

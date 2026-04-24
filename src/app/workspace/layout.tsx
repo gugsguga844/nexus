@@ -18,10 +18,10 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background-light font-workspace">
+      <div className="flex min-h-screen items-center justify-center bg-[#fffaf6] font-workspace">
         <div className="text-center">
-          <div className="size-12 border-4 border-primary-workspace border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-slate-500 font-medium">Loading workspace...</p>
+          <div className="mx-auto mb-4 size-12 rounded-full border-4 border-primary-workspace border-t-transparent animate-spin" />
+          <p className="font-medium text-slate-500">Loading workspace...</p>
         </div>
       </div>
     );
@@ -30,9 +30,9 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   if (!user) return null;
 
   return (
-    <div className="flex min-h-screen font-workspace bg-background-light text-slate-900">
+    <div className="flex min-h-screen bg-[#fffaf6] font-workspace text-slate-900">
       <Sidebar />
-      <main className="flex-1 flex flex-col h-screen overflow-y-auto">
+      <main className="flex h-screen flex-1 flex-col overflow-y-auto">
         <WorkspaceHeader />
         {children}
       </main>

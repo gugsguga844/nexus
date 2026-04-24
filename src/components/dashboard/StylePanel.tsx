@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useReactFlow, type Node, type Edge } from '@xyflow/react';
 import { useMapTheme } from '@/lib/display-settings-context';
+import { useTranslation } from '@/lib/i18n';
 import {
   type MapTheme,
   type FontFamily,
   type EdgeRouting,
+  type LayoutDirection,
+  type NodeShape,
   PRESET_ORDER,
   PRESETS,
   buildEdgeStyle,
@@ -101,6 +104,18 @@ const EDGE_ROUTING_OPTIONS: { id: EdgeRouting; label: string; svg: React.ReactNo
   },
 ];
 
+const LAYOUT_DIRECTION_OPTIONS: { id: LayoutDirection; label: string; icon: string }[] = [
+  { id: 'radial', label: 'Radial', icon: 'hub' },
+  { id: 'right', label: 'Left to Right', icon: 'east' },
+  { id: 'down', label: 'Top Down', icon: 'south' },
+];
+
+const NODE_SHAPE_OPTIONS: { id: NodeShape; label: string; icon: string }[] = [
+  { id: 'rounded', label: 'Rounded', icon: 'rounded_corner' },
+  { id: 'square', label: 'Square', icon: 'crop_square' },
+  { id: 'underline', label: 'Underline', icon: 'format_underlined' },
+];
+
 /* ─── Types ─── */
 
 interface StylePanelProps {
@@ -114,12 +129,12 @@ type TabId = 'theme' | 'branch' | 'node';
 /* ─── Component ─── */
 
 export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps) {
-  const { theme, setTheme, applyPreset, updateTheme } = useMapTheme();
+  const { theme, applyPreset, updateTheme } = useMapTheme();
   const { getNodes, getEdges, setNodes, setEdges } = useReactFlow();
+  const { t } = useTranslation();
 
   // Track selected node via a state that updates when panel opens or nodes change
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const prevIsOpenRef = useRef(isOpen);
 
   // Update selection when panel opens or when user clicks a node
   useEffect(() => {
@@ -174,7 +189,8 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
         setNodes((nds) =>
           nds.map((n) => {
             if (n.data?.branchColor) {
-              const { branchColor, ...rest } = n.data as Record<string, unknown>;
+              const rest = { ...(n.data as Record<string, unknown>) };
+              delete rest.branchColor;
               return { ...n, data: rest };
             }
             return n;
@@ -220,7 +236,8 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
           setNodes((nds) =>
             nds.map((n) => {
               if (n.data?.branchColor) {
-                const { branchColor, ...rest } = n.data as Record<string, unknown>;
+                const rest = { ...(n.data as Record<string, unknown>) };
+                delete rest.branchColor;
                 return { ...n, data: rest };
               }
               return n;
@@ -297,7 +314,9 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
     setNodes((nds) =>
       nds.map((n) => {
         if (n.id !== selectedNode.id) return n;
-        const { bgColor, textColor, ...rest } = n.data as Record<string, unknown>;
+        const rest = { ...(n.data as Record<string, unknown>) };
+        delete rest.bgColor;
+        delete rest.textColor;
         return { ...n, data: rest };
       })
     );
@@ -306,13 +325,11 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
 
   /* ─── Tabs definition ─── */
 
-  const tabs: { id: TabId; label: string; icon: string; visible: boolean }[] = [
-    { id: 'theme', label: 'Theme', icon: 'palette', visible: true },
-    { id: 'branch', label: 'Branch', icon: 'account_tree', visible: canShowBranchTab },
-    { id: 'node', label: 'Node', icon: 'crop_square', visible: canShowNodeTab },
+  const tabs: { id: TabId; label: string; icon: string; disabled: boolean }[] = [
+    { id: 'theme', label: t('stylePanel.tabs.theme'), icon: 'palette', disabled: false },
+    { id: 'branch', label: t('stylePanel.tabs.branch'), icon: 'account_tree', disabled: !canShowBranchTab },
+    { id: 'node', label: t('stylePanel.tabs.node'), icon: 'crop_square', disabled: !canShowNodeTab },
   ];
-
-  const visibleTabs = tabs.filter((t) => t.visible);
 
   return (
     <>
@@ -334,7 +351,7 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
           <div className="flex items-center gap-2.5">
             <span className="material-symbols-outlined text-primary text-[22px]">palette</span>
-            <span className="font-bold text-slate-900 text-[15px]">Style</span>
+            <span className="font-bold text-slate-900 text-[15px]">{t('stylePanel.title')}</span>
           </div>
           <button
             onClick={onClose}
@@ -346,14 +363,20 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
 
         {/* Tabs */}
         <div className="flex border-b border-slate-200 px-2 bg-slate-50/50">
-          {visibleTabs.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => {
+                if (tab.disabled) return;
+                setActiveTab(tab.id);
+              }}
+              disabled={tab.disabled}
               className={`flex-1 flex items-center justify-center gap-1.5 pb-3 pt-3 border-b-2 font-semibold text-xs uppercase tracking-wider transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
-                  : 'border-transparent text-slate-400 hover:text-slate-700'
+                  : tab.disabled
+                    ? 'border-transparent text-slate-300 cursor-not-allowed'
+                    : 'border-transparent text-slate-400 hover:text-slate-700'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
@@ -369,6 +392,7 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
               theme={theme}
               onApplyPreset={handleApplyPreset}
               onUpdate={handleThemeUpdate}
+              t={t}
             />
           )}
           {activeTab === 'branch' && selectedNode && (
@@ -378,11 +402,32 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
               onBranchColorChange={handleBranchColorChange}
             />
           )}
+          {activeTab === 'branch' && !selectedNode && (
+            <EmptyStateCard
+              icon="account_tree"
+              title={t('stylePanel.empty.selectNodeTitle')}
+              description={t('stylePanel.empty.branchDescription')}
+            />
+          )}
+          {activeTab === 'branch' && selectedNode && !canShowBranchTab && (
+            <EmptyStateCard
+              icon="account_tree"
+              title={t('stylePanel.empty.branchUnavailableTitle')}
+              description={t('stylePanel.empty.branchUnavailableDescription')}
+            />
+          )}
           {activeTab === 'node' && selectedNode && (
             <NodeTab
               node={selectedNode}
               onUpdate={handleNodeDataUpdate}
               onReset={handleResetNodeStyle}
+            />
+          )}
+          {activeTab === 'node' && !selectedNode && (
+            <EmptyStateCard
+              icon="crop_square"
+              title={t('stylePanel.empty.selectNodeTitle')}
+              description={t('stylePanel.empty.nodeDescription')}
             />
           )}
         </div>
@@ -399,16 +444,18 @@ function ThemeTab({
   theme,
   onApplyPreset,
   onUpdate,
+  t,
 }: {
   theme: MapTheme;
   onApplyPreset: (id: string) => void;
   onUpdate: (field: keyof MapTheme, value: unknown) => void;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   return (
     <div className="p-5 space-y-6">
       {/* Presets */}
       <div>
-        <SectionLabel>Presets</SectionLabel>
+        <SectionLabel>{t('stylePanel.sections.presets')}</SectionLabel>
         <div className="grid grid-cols-4 gap-2">
           {PRESET_ORDER.map((id) => {
             const preset = PRESETS[id];
@@ -464,9 +511,32 @@ function ThemeTab({
 
       <Divider />
 
+      <div>
+        <SectionLabel>{t('stylePanel.sections.layout')}</SectionLabel>
+        <div className="grid grid-cols-3 gap-2">
+          {LAYOUT_DIRECTION_OPTIONS.map((opt) => (
+            <button
+              key={opt.id}
+              onClick={() => onUpdate('layoutDirection', opt.id)}
+              className={`rounded-xl border px-2 py-2.5 text-center transition-all ${
+                theme.layoutDirection === opt.id
+                  ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                  : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
+              }`}
+              title={t(`stylePanel.options.layout.${opt.id}`)}
+            >
+              <span className="material-symbols-outlined text-[18px] leading-none">{opt.icon}</span>
+              <div className="mt-1 text-[10px] font-semibold tracking-wide">{t(`stylePanel.options.layout.${opt.id}`)}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <Divider />
+
       {/* Typography */}
       <div>
-        <SectionLabel>Typography</SectionLabel>
+        <SectionLabel>{t('stylePanel.sections.typography')}</SectionLabel>
         <div className="flex rounded-lg border border-slate-200 overflow-hidden">
           {FONT_OPTIONS.map((opt) => (
             <button
@@ -490,11 +560,11 @@ function ThemeTab({
 
       {/* Edge Styling */}
       <div>
-        <SectionLabel>Edge Style</SectionLabel>
+        <SectionLabel>{t('stylePanel.sections.edgeStyle')}</SectionLabel>
 
         {/* Color */}
         <div className={`mb-3 transition-opacity ${theme.colorfulBranches ? 'opacity-40 pointer-events-none' : ''}`}>
-          <SubLabel>Color</SubLabel>
+          <SubLabel>{t('stylePanel.labels.color')}</SubLabel>
           <div className="flex gap-1.5">
             {['#94a3b8', '#475569', '#000000', '#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#c4b5fd'].map(
               (c) => (
@@ -511,13 +581,13 @@ function ThemeTab({
             )}
           </div>
           {theme.colorfulBranches && (
-            <p className="text-[10px] text-slate-400 mt-1.5 italic">Colors managed by branches</p>
+            <p className="text-[10px] text-slate-400 mt-1.5 italic">{t('stylePanel.labels.colorsManagedByBranches')}</p>
           )}
         </div>
 
         {/* Path Style */}
         <div className="mb-3">
-          <SubLabel>Path Shape</SubLabel>
+          <SubLabel>{t('stylePanel.labels.pathShape')}</SubLabel>
           <div className="flex rounded-lg border border-slate-200 overflow-hidden">
             {EDGE_ROUTING_OPTIONS.map((opt) => (
               <button
@@ -528,10 +598,10 @@ function ThemeTab({
                     ? 'bg-primary text-white'
                     : 'bg-white text-slate-500 hover:bg-slate-50'
                 }`}
-                title={opt.label}
+                title={t(`stylePanel.options.routing.${opt.id === 'bezier' ? 'curve' : opt.id === 'smoothstep' ? 'step' : 'line'}`)}
               >
                 {opt.svg}
-                <span className="text-[10px]">{opt.label}</span>
+                <span className="text-[10px]">{t(`stylePanel.options.routing.${opt.id === 'bezier' ? 'curve' : opt.id === 'smoothstep' ? 'step' : 'line'}`)}</span>
               </button>
             ))}
           </div>
@@ -539,7 +609,7 @@ function ThemeTab({
 
         {/* Width */}
         <div className="mb-3">
-          <SubLabel>Thickness</SubLabel>
+          <SubLabel>{t('stylePanel.labels.thickness')}</SubLabel>
           <div className="flex rounded-lg border border-slate-200 overflow-hidden">
             {EDGE_WIDTH_OPTIONS.map((opt) => (
               <button
@@ -551,7 +621,7 @@ function ThemeTab({
                     : 'bg-white text-slate-500 hover:bg-slate-50'
                 }`}
               >
-                {opt.label}
+                {t(`stylePanel.options.width.${opt.label.toLowerCase()}`)}
               </button>
             ))}
           </div>
@@ -559,7 +629,7 @@ function ThemeTab({
 
         {/* Style */}
         <div>
-          <SubLabel>Line Style</SubLabel>
+          <SubLabel>{t('stylePanel.labels.lineStyle')}</SubLabel>
           <div className="flex rounded-lg border border-slate-200 overflow-hidden">
             {(['solid', 'dashed'] as const).map((style) => (
               <button
@@ -582,7 +652,33 @@ function ThemeTab({
                     strokeDasharray={style === 'dashed' ? '4 3' : undefined}
                   />
                 </svg>
-                {style.charAt(0).toUpperCase() + style.slice(1)}
+                {t(`stylePanel.options.lineStyle.${style}`)}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <Divider />
+
+      <div>
+        <SectionLabel>{t('stylePanel.sections.nodeStyle')}</SectionLabel>
+        <div>
+          <SubLabel>{t('stylePanel.labels.nodeShape')}</SubLabel>
+          <div className="grid grid-cols-3 gap-2">
+            {NODE_SHAPE_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => onUpdate('nodeShape', opt.id)}
+                className={`rounded-xl border px-2 py-2.5 text-center transition-all ${
+                  theme.nodeShape === opt.id
+                    ? 'border-primary bg-primary/5 text-primary shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50'
+                }`}
+                title={t(`stylePanel.options.shape.${opt.id}`)}
+              >
+                <span className="material-symbols-outlined text-[18px] leading-none">{opt.icon}</span>
+                <div className="mt-1 text-[10px] font-semibold tracking-wide">{t(`stylePanel.options.shape.${opt.id}`)}</div>
               </button>
             ))}
           </div>
@@ -593,20 +689,20 @@ function ThemeTab({
 
       {/* Display Toggles */}
       <div>
-        <SectionLabel>Display</SectionLabel>
+        <SectionLabel>{t('stylePanel.sections.display')}</SectionLabel>
         <div className="space-y-3">
           <ToggleRow
-            label="Show Icons"
+            label={t('stylePanel.options.display.showIcons')}
             checked={theme.showNodeIcons}
             onChange={(v) => onUpdate('showNodeIcons', v)}
           />
           <ToggleRow
-            label="Colorful Branches"
+            label={t('stylePanel.options.display.colorfulBranches')}
             checked={theme.colorfulBranches}
             onChange={(v) => onUpdate('colorfulBranches', v)}
           />
           <ToggleRow
-            label="Filled Nodes"
+            label={t('stylePanel.options.display.filledNodes')}
             checked={theme.filledNodes}
             onChange={(v) => onUpdate('filledNodes', v)}
           />
@@ -629,6 +725,7 @@ function BranchTab({
   theme: MapTheme;
   onBranchColorChange: (color: string) => void;
 }) {
+  const { t } = useTranslation();
   const currentBranchColor = (node.data as Record<string, unknown>)?.branchColor as string | undefined;
 
   return (
@@ -641,20 +738,18 @@ function BranchTab({
         />
         <div className="min-w-0">
           <p className="text-xs font-bold text-slate-900 truncate">
-            {String((node.data as Record<string, unknown>)?.label || 'Selected Node')}
+            {String((node.data as Record<string, unknown>)?.label || t('stylePanel.empty.selectNodeTitle'))}
           </p>
           <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">
-            Branch · {node.type}
+            {t('stylePanel.tabs.branch')} · {node.type}
           </p>
         </div>
       </div>
 
       {/* Branch Color */}
       <div>
-        <SectionLabel>Branch Color</SectionLabel>
-        <p className="text-[11px] text-slate-400 mb-3 -mt-1">
-          Applies to this node and all its descendants.
-        </p>
+        <SectionLabel>{t('stylePanel.sections.branchColor')}</SectionLabel>
+        <p className="text-[11px] text-slate-400 mb-3 -mt-1">{t('stylePanel.labels.branchScopeNote')}</p>
         <div className="flex flex-wrap gap-2">
           {BRANCH_SWATCH_COLORS.map((c) => (
             <button
@@ -688,6 +783,7 @@ function NodeTab({
   onUpdate: (key: string, value: string) => void;
   onReset: () => void;
 }) {
+  const { t } = useTranslation();
   const nodeData = node.data as Record<string, unknown>;
   const nodeType = node.type || 'sub';
   const showIconControls = nodeType !== 'leaf';
@@ -701,7 +797,7 @@ function NodeTab({
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-slate-900 truncate">
-            {String(nodeData?.label || 'Selected Node')}
+            {String(nodeData?.label || t('stylePanel.empty.selectNodeTitle'))}
           </p>
           <p className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">
             {nodeType} node
@@ -710,16 +806,16 @@ function NodeTab({
         <button
           onClick={onReset}
           className="text-[10px] text-slate-400 hover:text-primary font-bold uppercase tracking-wider transition-colors flex items-center gap-1"
-          title="Reset to theme defaults"
+          title={t('stylePanel.labels.resetNodeStyle')}
         >
           <span className="material-symbols-outlined text-[12px]">restart_alt</span>
-          Reset
+          {t('common.reset')}
         </button>
       </div>
 
       {/* Background */}
       <div>
-        <SectionLabel>Background</SectionLabel>
+        <SectionLabel>{t('stylePanel.sections.background')}</SectionLabel>
         <div className="flex gap-1.5 flex-wrap">
           {BG_COLOR_OPTIONS.map((c) => (
             <button
@@ -738,7 +834,7 @@ function NodeTab({
 
       {/* Text Color */}
       <div>
-        <SectionLabel>Text Color</SectionLabel>
+        <SectionLabel>{t('stylePanel.sections.textColor')}</SectionLabel>
         <div className="flex gap-1.5">
           {TEXT_COLOR_OPTIONS.map((c) => (
             <button
@@ -760,7 +856,7 @@ function NodeTab({
 
           {/* Accent / Icon Color */}
           <div>
-            <SectionLabel>Accent Color</SectionLabel>
+            <SectionLabel>{t('stylePanel.sections.accentColor')}</SectionLabel>
             <div className="flex gap-1.5">
               {ICON_COLOR_OPTIONS.map((c) => (
                 <button
@@ -779,7 +875,7 @@ function NodeTab({
 
           {/* Icon */}
           <div>
-            <SectionLabel>Icon</SectionLabel>
+            <SectionLabel>{t('stylePanel.sections.icon')}</SectionLabel>
             <div className="grid grid-cols-8 gap-0.5">
               {ICON_OPTIONS.map((icon) => (
                 <button
@@ -821,6 +917,28 @@ function SubLabel({ children }: { children: React.ReactNode }) {
 
 function Divider() {
   return <div className="h-px bg-slate-100" />;
+}
+
+function EmptyStateCard({
+  icon,
+  title,
+  description,
+}: {
+  icon: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="p-5">
+      <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center">
+        <div className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-white text-slate-400 shadow-sm">
+          <span className="material-symbols-outlined text-[20px]">{icon}</span>
+        </div>
+        <h3 className="mt-4 text-sm font-semibold text-slate-800">{title}</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-500">{description}</p>
+      </div>
+    </div>
+  );
 }
 
 function ToggleRow({

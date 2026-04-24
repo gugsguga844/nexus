@@ -1,72 +1,525 @@
 {
-    "brand": {
-        "tagline": "Mapas Mentais com IA"
+  "brand": {
+    "tagline": "Mapas Mentais com IA",
+    "workspace": "Workspace"
+  },
+  "nav": {
+    "library": "Biblioteca",
+    "credits": "Créditos",
+    "support": "Suporte",
+    "supportAdmin": "Painel suporte",
+    "settings": "Configurações"
+  },
+  "common": {
+    "delete": "Excluir",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "close": "Fechar",
+    "user": "Usuário",
+    "anonymous": "Anônimo",
+    "save": "Salvar",
+    "saving": "Salvando...",
+    "remove": "Remover",
+    "search": "Buscar",
+    "open": "Abrir",
+    "loading": "Carregando...",
+    "processing": "Processando...",
+    "thinking": "Pensando...",
+    "working": "Trabalhando...",
+    "back": "Voltar",
+    "free": "Grátis",
+    "reset": "Redefinir",
+    "status": "Status",
+    "email": "Email",
+    "zoom": "Zoom",
+    "discard": "Descartar",
+    "redirecting": "Redirecionando..."
+  },
+  "workspace": {
+    "title": "Área de Trabalho",
+    "searchPlaceholder": "Buscar mapas mentais...",
+    "creditsRemaining": "{count} Créditos Restantes",
+    "uploadNewAudio": "Enviar novo áudio",
+    "topUp": "Recarregar",
+    "outputLanguageAria": "Selecionar idioma de saída",
+    "verificationBannerTitle": "Verifique sua conta e ganhe 10 créditos de bônus",
+    "verificationBannerDescription": "Uma verificação rápida mantém seu workspace pronto para sessões maiores.",
+    "createLabel": "Criar",
+    "createTitle": "Comece um novo Nexus",
+    "createDescription": "Escolha como você quer começar. Tudo aqui foi pensado para colocar você no mapa o mais rápido possível.",
+    "stats": {
+      "maps": "Mapas",
+      "credits": "Créditos",
+      "nodes": "Nós",
+      "actions": "Ações"
     },
-    "nav": {
-        "library": "Biblioteca",
-        "credits": "Créditos",
-        "settings": "Configurações"
+    "tabs": {
+      "prompt": "Prompt",
+      "files": "Upload",
+      "web": "Web"
     },
-    "workspace": {
-        "title": "Área de Trabalho",
-        "searchPlaceholder": "Buscar mapas mentais...",
-        "creditsRemaining": "{count} Créditos Restantes",
-        "uploadNewAudio": "Novo Upload",
-        "recentConversions": "Conversões Recentes",
-        "recentConversionsDesc": "Gerencie e explore seus mapas mentais e transcrições gerados.",
-        "allDates": "Todas as Datas",
-        "sourceAll": "Fonte: Todas",
-        "statusCompleted": "Status: Concluído",
-        "loadMore": "Carregar Mais",
-        "loadingWorkspace": "Carregando área de trabalho...",
-        "loadingMindMap": "Carregando mapa mental..."
+    "promptPlaceholder": "Digite um tema, cole anotações ou esboce uma ideia...",
+    "promptHelp": "Ideal para ideias, anotações, resumos e planejamentos iniciais.",
+    "generateMap": "Gerar mapa",
+    "processFile": "Processar arquivo",
+    "extractAndMap": "Extrair e mapear",
+    "dropFilesTitle": "Solte áudios ou PDFs aqui",
+    "dropFilesDescription": "Compatível com arquivos `mp3`, `wav`, `m4a` e `pdf`.",
+    "youtubePlaceholder": "https://www.youtube.com/watch?v=...",
+    "youtubeHelp": "Use quando a fonte já existir no YouTube.",
+    "libraryLabel": "Biblioteca",
+    "libraryTitle": "Conversões recentes",
+    "libraryDescription": "Uma visão simples em formato de dashboard dos seus mapas mais recentes.",
+    "filters": {
+      "allDates": "Todas as datas",
+      "source": "Fonte"
     },
-    "credits": {
-        "title": "Créditos & Faturamento",
-        "subtitle": "Recarregue seus créditos e veja seu histórico de transações.",
-        "currentBalance": "Saldo Atual",
-        "creditsLabel": "Créditos",
-        "creditExplanation": "1 Crédito = 1 Minuto de mapeamento de áudio em alta fidelidade",
-        "autoRefillOff": "Recarga automática: Desligada",
-        "choosePackage": "Escolha um Pacote de Créditos",
-        "mostPopular": "Mais Popular",
-        "purchasePack": "Comprar Pacote",
-        "transactionHistory": "Histórico de Transações",
-        "downloadReceipts": "Baixar Todos os Recibos",
-        "starterName": "Pacote Inicial",
-        "starterDesc": "Perfeito para projetos rápidos e pequenos.",
-        "proName": "Pro Creator",
-        "proDesc": "Ideal para mapeamento regular de reuniões.",
-        "enterpriseName": "Pacote Empresarial",
-        "enterpriseDesc": "Para equipes e grandes arquivos."
+    "emptyTitle": "Sua biblioteca está vazia",
+    "emptyDescription": "Crie seu primeiro mapa pelo painel acima e ele aparecerá aqui.",
+    "card": {
+      "audio": "Áudio",
+      "document": "Documento",
+      "prompt": "Prompt",
+      "nexus": "Nexus",
+      "page": "página",
+      "pages": "páginas",
+      "nodes": "nós"
     },
-    "dashboard": {
-        "export": "Exportar",
-        "share": "Compartilhar",
-        "viewInsights": "Ver Insights",
-        "saveMap": "Salvar Mapa",
-        "saving": "Salvando...",
-        "saved": "Salvo",
-        "addNode": "Adicionar Nó",
-        "editHint": "Clique duplo para editar · Clique direito para o menu",
-        "mapUpdated": "Mapa atualizado com novo contexto"
+    "actions": {
+      "open": "Abrir",
+      "remove": "Remover"
     },
-    "upload": {
-        "title": "Upload de Áudio",
-        "dragDrop": "Arraste e solte seu arquivo de áudio aqui",
-        "or": "ou",
-        "browse": "Procurar Arquivos",
-        "supportedFormats": "Suporta MP3, WAV, M4A, OGG até 200MB",
-        "processing": "Processando seu áudio...",
-        "transcribing": "Transcrevendo com IA...",
-        "generating": "Gerando mapa mental..."
+    "errors": {
+      "unsupportedFile": "Tipo de arquivo não suportado. Envie um arquivo de áudio (.mp3, .wav, .m4a) ou um documento PDF.",
+      "processFile": "Falha ao processar o arquivo",
+      "processPrompt": "Falha ao processar o prompt",
+      "invalidYoutube": "Cole uma URL válida do YouTube (ex.: https://www.youtube.com/watch?v=...).",
+      "processYoutube": "Falha ao processar o vídeo do YouTube"
     },
-    "common": {
-        "delete": "Excluir",
-        "cancel": "Cancelar",
-        "confirm": "Confirmar",
-        "close": "Fechar",
-        "user": "Usuário",
-        "anonymous": "Anônimo"
+    "progress": {
+      "sendingToAi": "Enviando para a IA...",
+      "generatingMindMap": "Gerando mapa mental...",
+      "buildingStructure": "Montando a estrutura...",
+      "almostDone": "Quase pronto...",
+      "extractingSubtitles": "Extraindo legendas...",
+      "complete": "{progress}% concluído"
+    },
+    "loadingWorkspace": "Carregando workspace...",
+    "loadingMindMap": "Carregando mapa mental..."
+  },
+  "credits": {
+    "sectionLabel": "Créditos",
+    "pageTitle": "Seu espaço de consumo e recarga.",
+    "pageDescription": "Agora esta área mostra o saldo real, o histórico real de movimentações e uma visão clara de como os créditos são usados no NexusMap.",
+    "availableBalance": "Saldo disponível",
+    "balanceDescription": "Créditos são consumidos quando você gera mapas, expande nós com IA ou exporta resultados.",
+    "thisMonth": "Este mês",
+    "creditsAdded": "Créditos adicionados",
+    "recentUsage": "Uso recente",
+    "creditsConsumed": "Créditos consumidos",
+    "accountStatus": "Status da conta",
+    "accountVerifiedDescription": "Sua identidade já foi verificada e o bônus já foi registrado.",
+    "accountPendingDescription": "Verificar sua conta aumenta a confiança e libera 10 créditos extras.",
+    "verification": "Verificação",
+    "completed": "Concluída",
+    "pending": "Pendente",
+    "welcomeBonus": "Bônus de boas-vindas",
+    "claimed": "Resgatado",
+    "available": "Disponível",
+    "topUpTitle": "Recarregue seu saldo",
+    "topUpDescription": "Mantivemos os pacotes simples e alinhados à forma como o produto é usado hoje.",
+    "mostPopular": "Mais escolhido",
+    "creditsAddedAfterPayment": "créditos adicionados imediatamente após o pagamento",
+    "buyPackage": "Comprar pacote",
+    "howCreditsWork": "Como os créditos funcionam",
+    "howCreditsWorkDescription": "Essa área precisava ficar mais clara, então a lógica real de consumo agora fica perto da compra.",
+    "activityTitle": "Atividade de créditos",
+    "activityDescription": "Compras, bônus e consumos reais aparecem aqui.",
+    "loadingActivity": "Carregando movimentações...",
+    "noActivityTitle": "Nenhuma movimentação ainda",
+    "noActivityDescription": "Assim que você comprar créditos, verificar sua conta ou usar recursos de IA, o histórico aparecerá aqui.",
+    "balanceAfter": "Saldo {count}",
+    "paymentConfirmed": "Pagamento confirmado. Seus créditos já estão disponíveis.",
+    "packages": {
+      "starter": {
+        "name": "Starter",
+        "description": "Para mapear ideias do dia a dia sem atrito."
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Melhor custo-benefício para equipes e criadores frequentes."
+      }
+    },
+    "quickFacts": {
+      "promptTitle": "Prompts e ações rápidas de IA",
+      "promptDescription": "1 crédito por geração via prompt e por microações no canvas.",
+      "pdfTitle": "PDFs e documentos",
+      "pdfDescription": "Em geral, 1 crédito a cada 5 páginas.",
+      "mediaTitle": "YouTube e áudio",
+      "mediaDescription": "O custo acompanha a duração do material de origem."
+    },
+    "activity": {
+      "default": "Movimento de créditos",
+      "stripe_checkout": "Pacote de créditos comprado",
+      "verification_bonus": "Bônus por verificação de identidade",
+      "export_charge": "Exportação do mapa",
+      "generate_from_prompt": "Criação por prompt",
+      "generate_from_pdf": "Criação por PDF",
+      "generate_from_audio": "Criação por áudio",
+      "generate_from_youtube": "Criação por YouTube",
+      "ask_node_ai": "Perguntar para IA no nó",
+      "ask_nexus_ai": "Perguntar para IA nos insights",
+      "ask_nexus_ai_refund": "Reembolso do Perguntar para IA",
+      "expand_node_ai": "Expansão de nó com IA",
+      "generate_subtitle_ai": "Geração de subtítulo com IA"
     }
+  },
+  "settings": {
+    "sectionLabel": "Configurações",
+    "pageTitle": "Uma central de conta mais honesta e mais útil.",
+    "pageDescription": "Esta área foi reorganizada para refletir o produto como ele existe hoje: dados reais de perfil, estado real de verificação, saldo real e atalhos para o que de fato está disponível.",
+    "profileLabel": "Perfil",
+    "yourAccount": "Sua conta",
+    "profileDescription": "Ajuste o nome exibido no workspace e no restante do produto.",
+    "avatarHint": "Use o badge da câmera para enviar PNG, JPG ou WEBP com até 2 MB.",
+    "currentBalance": "Saldo atual",
+    "displayName": "Nome de exibição",
+    "displayNamePlaceholder": "Como devemos te chamar?",
+    "emailDescription": "O email é gerenciado pelo seu login atual. Ainda não temos edição direta por aqui.",
+    "saveProfile": "Salvar perfil",
+    "discard": "Descartar",
+    "savingProfile": "Salvando...",
+    "verificationTitle": "Verificação e confiança",
+    "verifiedDescription": "Sua conta já está verificada. Esse passo ajudou a proteger o sistema contra abuso e seu bônus já foi aplicado.",
+    "unverifiedDescription": "Esse era o principal vazio desta área: tornar seu status de verificação e o bônus associado visíveis e acionáveis.",
+    "verified": "Verificado",
+    "notVerifiedYet": "Ainda não verificado",
+    "bonus": "Bônus",
+    "bonusClaimed": "10 créditos já adicionados",
+    "bonusAvailable": "10 créditos disponíveis após verificar",
+    "verifyAccount": "Verificar conta",
+    "workspacePreferences": "Preferências do workspace",
+    "workspacePreferencesDescription": "Aqui vale mais a pena ser claro do que fingir profundidade: hoje o NexusMap ainda não tem uma central completa de preferências por usuário.",
+    "productLanguage": "Idioma do produto",
+    "productLanguageDescription": "No momento, a interface acompanha automaticamente o idioma do navegador. Quando adicionarmos uma preferência persistida, ela deve aparecer aqui.",
+    "advancedSecurity": "Notificações e segurança avançada",
+    "advancedSecurityDescription": "Esses controles antigos eram apenas visuais. Eles foram removidos até termos persistência e comportamento real para suportá-los.",
+    "accountBilling": "Conta e faturamento",
+    "accountBillingDescription": "Juntamos aqui o que faz sentido manter sempre acessível: créditos, histórico financeiro e uma forma segura de sair da sessão.",
+    "creditsCardDescription": "Ver saldo, pacotes e histórico de consumo.",
+    "session": "Sessão",
+    "sessionActive": "Ativa neste navegador",
+    "sessionDescription": "Saia com segurança sempre que estiver em um dispositivo compartilhado.",
+    "signOut": "Sair da conta",
+    "signingOut": "Saindo...",
+    "dangerLabel": "Zona de perigo",
+    "dangerTitle": "Excluir conta permanentemente",
+    "dangerDescription": "Esta é uma exigência importante de conformidade. Ao excluir sua conta, todos os seus mapas, créditos e dados pessoais serão removidos permanentemente.",
+    "deleteAccount": "Excluir conta",
+    "avatarModalLabel": "Ajustar avatar",
+    "avatarModalTitle": "Escolha o enquadramento perfeito.",
+    "avatarModalDescription": "Use o recorte circular para ver exatamente como o avatar ficará no produto.",
+    "saveAvatar": "Salvar avatar",
+    "deleteModalTitle": "Tem certeza?",
+    "deleteModalDescription": "Isso excluirá permanentemente todos os seus mapas mentais, créditos e dados pessoais. Esta ação não pode ser desfeita.",
+    "deleteModalPrompt": "Digite DELETE para confirmar.",
+    "deleteAccountPermanently": "Excluir conta permanentemente",
+    "deleting": "Excluindo...",
+    "errors": {
+      "readImage": "Falha ao ler a imagem selecionada.",
+      "invalidAvatarType": "Escolha uma imagem JPG, PNG ou WEBP.",
+      "avatarTooLarge": "O avatar deve ter no máximo 2 MB.",
+      "updateAvatar": "Não foi possível atualizar o avatar agora.",
+      "saveAvatar": "Não foi possível salvar o avatar agora.",
+      "displayNameRequired": "Informe um nome para o seu perfil.",
+      "saveProfile": "Não foi possível salvar suas alterações agora.",
+      "deleteAccount": "Não foi possível excluir sua conta agora.",
+      "deleteConfirmation": "Digite DELETE para confirmar a exclusão da conta.",
+      "deleteAccountFailed": "Falha ao excluir a conta."
+    },
+    "success": {
+      "avatarUpdated": "Avatar atualizado com sucesso.",
+      "profileUpdated": "Perfil atualizado com sucesso."
+    }
+  },
+  "support": {
+    "sectionLabel": "Suporte",
+    "pageTitle": "Um canal direto para bugs, créditos e boas ideias.",
+    "pageDescription": "Essa área foi criada para o lançamento: quando algo der errado ou quando você tiver uma sugestão clara, agora existe um lugar certo para registrar isso dentro do produto.",
+    "form": {
+      "supportTitle": "Abrir um pedido de suporte",
+      "supportDescription": "Descreva o problema com contexto suficiente para conseguirmos revisar créditos, geração, exportação ou conta com rapidez.",
+      "suggestionTitle": "Enviar uma sugestão de produto",
+      "suggestionDescription": "Use este espaço para dizer o que faltou, o que funcionou bem e o que tornaria o NexusMap melhor para você.",
+      "category": "Categoria",
+      "subject": "Assunto",
+      "subjectPlaceholder": "Resuma o assunto em uma linha",
+      "message": "Mensagem",
+      "messagePlaceholder": "Explique o que aconteceu, o que você esperava e qualquer contexto útil para nossa análise.",
+      "send": "Enviar agora",
+      "sending": "Enviando...",
+      "notice": "Seu envio fica salvo no seu histórico para você acompanhar depois."
+    },
+    "side": {
+      "title": "Como usar este canal",
+      "description": "Queríamos um ponto simples e honesto: sem prometer um help desk gigante, mas com um lugar real para registrar o que precisa ser visto."
+    },
+    "history": {
+      "title": "Seus envios recentes",
+      "description": "Suporte e sugestões aparecem aqui com um status simples.",
+      "loading": "Carregando envios...",
+      "emptyTitle": "Nenhum envio ainda",
+      "emptyDescription": "Quando você abrir um pedido de suporte ou mandar uma sugestão, ele aparecerá aqui.",
+      "settingsCta": "Voltar para configurações"
+    }
+  },
+  "dashboard": {
+    "export": "Exportar",
+    "share": "Compartilhar",
+    "viewInsights": "Ver insights",
+    "saveMap": "Salvar mapa",
+    "saving": "Salvando...",
+    "saved": "Salvo",
+    "addNode": "Adicionar nó",
+    "backToWorkspace": "Voltar ao workspace",
+    "generating": {
+      "png": "Gerando PNG...",
+      "svg": "Gerando SVG...",
+      "pdf": "Gerando PDF..."
+    },
+    "exportOptions": {
+      "png": {
+        "title": "Imagem (PNG)",
+        "description": "Resolução padrão"
+      },
+      "svg": {
+        "title": "Vetor (SVG)",
+        "description": "Escalável infinitamente"
+      },
+      "pdf": {
+        "title": "Documento (PDF)",
+        "description": "Formato profissional"
+      },
+      "fiveCredits": "5 Créditos"
+    }
+  },
+  "editor": {
+    "loadingMindMap": "Carregando mapa mental...",
+    "helperPill": "{count} nós · Clique duplo para editar · Selecione um nó para a barra de ferramentas",
+    "mapUpdated": "Mapa atualizado com novo contexto"
+  },
+  "insights": {
+    "label": "Insights",
+    "titles": {
+      "video": "Insights do vídeo",
+      "document": "Insights do documento",
+      "audio": "Insights do áudio",
+      "prompt": "Insights do prompt",
+      "session": "Insights da sessão"
+    },
+    "tabs": {
+      "summary": "Resumo",
+      "actions": "Ações",
+      "transcript": "Transcrição"
+    },
+    "sections": {
+      "keyTakeaways": "Principais pontos",
+      "detailedInsights": "Insights detalhados",
+      "askedAi": "Perguntado à IA",
+      "actionItems": "Itens de ação",
+      "fullTranscript": "Transcrição completa",
+      "customInsight": "Insight personalizado",
+      "customActionSet": "Conjunto de ações personalizado"
+    },
+    "summaryFallback": {
+      "title": "Insight principal {index}"
+    },
+    "askAi": {
+      "title": "Perguntar para IA",
+      "summaryDescription": "Puxe mais insights da transcrição sem sair do painel.",
+      "actionsDescription": "Gere tarefas extras a partir da transcrição com timestamps reais.",
+      "summaryPlaceholder": "Peça um insight mais profundo, uma métrica ou um padrão oculto...",
+      "actionsPlaceholder": "Peça mais tarefas, acompanhamentos ou decisões...",
+      "button": "Perguntar para IA",
+      "thinking": "Pensando...",
+      "failed": "Falha ao perguntar para a IA.",
+      "failedBeforeResponse": "A IA falhou antes de conseguirmos terminar a resposta.",
+      "footer": "Perguntar para IA usa a transcrição salva deste Nexus e adiciona a resposta localmente a este painel."
+    },
+    "copy": {
+      "all": "Copiar tudo",
+      "copied": "Copiado",
+      "failed": "Falha ao copiar"
+    },
+    "empty": {
+      "summary": "Nenhum resumo disponível.",
+      "detailedInsights": "Nenhum insight detalhado disponível ainda.",
+      "actionItems": "Nenhum item de ação detectado.",
+      "transcriptSearch": "Nenhum trecho da transcrição corresponde à sua busca.",
+      "transcript": "Nenhuma transcrição disponível."
+    },
+    "searchTranscript": "Buscar na transcrição...",
+    "searchTranscriptSr": "Buscar na transcrição"
+  },
+  "stylePanel": {
+    "title": "Estilo",
+    "tabs": {
+      "theme": "Tema",
+      "branch": "Ramo",
+      "node": "Nó"
+    },
+    "empty": {
+      "selectNodeTitle": "Selecione um nó",
+      "branchDescription": "Selecione um nó para editar o estilo do ramo.",
+      "branchUnavailableTitle": "Estilo de ramo indisponível",
+      "branchUnavailableDescription": "Selecione um nó core ou sub para editar o estilo do ramo.",
+      "nodeDescription": "Selecione um nó para editar suas cores, ícone e personalizações."
+    },
+    "sections": {
+      "presets": "Presets",
+      "layout": "Layout",
+      "typography": "Tipografia",
+      "edgeStyle": "Estilo da conexão",
+      "nodeStyle": "Estilo do nó",
+      "display": "Exibição",
+      "branchColor": "Cor do ramo",
+      "background": "Fundo",
+      "textColor": "Cor do texto",
+      "accentColor": "Cor de destaque",
+      "icon": "Ícone"
+    },
+    "labels": {
+      "color": "Cor",
+      "colorsManagedByBranches": "As cores são gerenciadas pelos ramos",
+      "pathShape": "Forma do traço",
+      "thickness": "Espessura",
+      "lineStyle": "Estilo da linha",
+      "nodeShape": "Forma do nó",
+      "resetNodeStyle": "Redefinir para o tema",
+      "selectNode": "Selecione um nó",
+      "branchScopeNote": "Aplica-se a este nó e a todos os seus descendentes."
+    },
+    "options": {
+      "bg": {
+        "white": "Branco",
+        "slate": "Slate",
+        "purple": "Roxo",
+        "blue": "Azul",
+        "emerald": "Esmeralda",
+        "amber": "Âmbar",
+        "rose": "Rosa",
+        "dark": "Escuro"
+      },
+      "text": {
+        "dark": "Escuro",
+        "medium": "Médio",
+        "white": "Branco",
+        "purple": "Roxo",
+        "blue": "Azul",
+        "emerald": "Esmeralda"
+      },
+      "icon": {
+        "purple": "Roxo",
+        "orange": "Laranja",
+        "emerald": "Esmeralda",
+        "blue": "Azul",
+        "rose": "Rosa",
+        "amber": "Âmbar"
+      },
+      "width": {
+        "thin": "Fina",
+        "medium": "Média",
+        "thick": "Grossa"
+      },
+      "routing": {
+        "curve": "Curva",
+        "step": "Degrau",
+        "line": "Linha"
+      },
+      "lineStyle": {
+        "solid": "Sólida",
+        "dashed": "Tracejada"
+      },
+      "layout": {
+        "radial": "Radial",
+        "right": "Esquerda para direita",
+        "down": "De cima para baixo"
+      },
+      "shape": {
+        "rounded": "Arredondado",
+        "square": "Quadrado",
+        "underline": "Sublinhado"
+      },
+      "display": {
+        "showIcons": "Mostrar ícones",
+        "colorfulBranches": "Ramos coloridos",
+        "filledNodes": "Nós preenchidos"
+      }
+    }
+  },
+  "nodeMenu": {
+    "newTopic": "Novo tópico",
+    "newDetail": "Novo detalhe",
+    "aiExpand": "Expandir com IA",
+    "askAi": "Perguntar para IA",
+    "generateSubtitle": "Gerar subtítulo",
+    "addChild": "Adicionar filho",
+    "addSibling": "Adicionar irmão",
+    "deleteNode": "Excluir nó",
+    "notifications": {
+      "insufficientCredits": "Créditos insuficientes! Esta ação custa 1 crédito. Atualize seu plano para continuar.",
+      "goToCredits": "Ir para créditos",
+      "unauthorized": "Você não está logado. Entre novamente.",
+      "highDemand": "O modelo de IA está com tráfego alto. Aguarde alguns segundos e tente de novo.",
+      "aiExpandFailed": "A expansão com IA falhou. Tente novamente."
+    }
+  },
+  "nodes": {
+    "doubleClickToEdit": "Clique duplo para editar",
+    "expandBranch": "Expandir ramo",
+    "collapseBranch": "Recolher ramo",
+    "addSubtitle": "Adicionar subtítulo...",
+    "addDetails": "Adicionar detalhes..."
+  },
+  "onboarding": {
+    "signupTitle": "Obrigado por se cadastrar! 🎉",
+    "signupDescription": "Você ganhou 5 créditos grátis para começar a mapear suas ideias.",
+    "verificationDescription": "Quer ganhar 10 créditos extras? Basta verificar sua conta para nos ajudar a manter o sistema rápido e seguro contra bots.",
+    "emailAddress": "Endereço de email",
+    "cpf": "CPF",
+    "verifying": "Verificando...",
+    "verifyAndClaim": "Verificar e resgatar +10 créditos",
+    "skip": "Pular por enquanto",
+    "successTitle": "Você está verificado! 🎉",
+    "successDescription": "+{count} créditos foram adicionados à sua conta.",
+    "walletSummary": "Agora você tem 15 créditos para explorar",
+    "startMapping": "Começar a mapear",
+    "errors": {
+      "verificationFailed": "A verificação falhou. Tente novamente.",
+      "generic": "Algo deu errado. Tente novamente."
+    }
+  },
+  "modals": {
+    "insufficientCredits": {
+      "title": "Créditos insuficientes",
+      "description": "Você precisa de mais créditos para continuar",
+      "required": "Necessário",
+      "available": "Disponível",
+      "shortfall": "Faltando",
+      "credits": "créditos",
+      "body": "Esta ação exige {count} crédito{plural}. Compre mais créditos para continuar gerando mapas mentais.",
+      "buyCredits": "Comprar créditos"
+    }
+  },
+  "upload": {
+    "title": "Enviar arquivo de áudio",
+    "dropTitle": "Solte seu arquivo de áudio aqui",
+    "maxSize": "MP3, WAV, M4A, WebM — Máx. 100MB",
+    "processWithAi": "Processar com IA",
+    "uploading": "Enviando áudio...",
+    "transcribing": "Transcrevendo com IA...",
+    "generating": "Gerando mapa mental...",
+    "finalizing": "Finalizando...",
+    "processingFailed": "Falha no processamento"
+  }
 }

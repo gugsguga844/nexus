@@ -2,11 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { YoutubeTranscript } from 'youtube-transcript';
 import { generateInsightsWithGemini, getDemoResponse } from '@/lib/gemini-engine';
 import { checkAndDeductCredits, calculateYouTubeCost } from '@/lib/credits';
+import { createServerSupabase } from '@/lib/supabase-server';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { groupTimedTranscript } from '@/lib/transcript-timestamps';
+import type { OutputLanguage } from '@/lib/output-language';
 
 /**
  * POST /api/generate/youtube
  *
- * Accepts { url: "https://www.youtube.com/watch?v=...", userId: "..." }
+ * Accepts { url: "https://www.youtube.com/watch?v=..." }
  *
  * 1. Parses video ID from URL
  * 2. Extracts YouTube transcript (captions)
@@ -15,12 +19,33 @@ import { checkAndDeductCredits, calculateYouTubeCost } from '@/lib/credits';
  */
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createServerSupabase();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateLimit = checkRateLimit({
+      key: `generate-youtube:${user.id}`,
+      limit: 10,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many YouTube requests. Please wait a moment and try again.' }, { status: 429 });
+    }
+
     const body = await request.json().catch(() => null);
     const url = typeof body?.url === 'string' ? body.url.trim() : '';
-    const userId = typeof body?.userId === 'string' ? body.userId : null;
+    const outputLanguage: OutputLanguage = ['auto', 'en', 'pt', 'es', 'fr', 'de'].includes(body?.outputLanguage)
+      ? body.outputLanguage
+      : 'auto';
 
-    if (!url || !userId) {
-      return NextResponse.json({ error: 'Missing URL or userId' }, { status: 400 });
+    if (!url) {
+      return NextResponse.json({ error: 'Missing URL' }, { status: 400 });
     }
 
     // --- Parse video ID ---
@@ -49,7 +74,10 @@ export async function POST(request: NextRequest) {
     const creditsRequired = calculateYouTubeCost(wordCount);
 
     // --- Credit check & deduction ---
-    const creditResult = await checkAndDeductCredits(userId, creditsRequired);
+    const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_youtube', {
+      videoId,
+      wordCount,
+    });
     if (!creditResult.ok) {
       return NextResponse.json(
         { error: creditResult.error, creditsRequired: creditResult.creditsRequired, creditsAvailable: creditResult.creditsAvailable },
@@ -65,13 +93,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(getDemoResponse(title, transcript));
     }
 
-    const insights = await generateInsightsWithGemini(transcript, title, geminiKey);
+    const insights = await generateInsightsWithGemini(transcript, title, geminiKey, { outputLanguage });
     return NextResponse.json({
       title: insights.title,
       duration: '00:00',
       transcript,
       summary: insights.summary,
+      detailedInsights: insights.detailedInsights,
       actionItems: insights.actionItems,
+      actionItemsData: insights.actionItemsData,
       reactFlowData: insights.reactFlowData,
     });
   } catch (error) {
@@ -89,7 +119,14 @@ async function fetchTranscript(videoId: string): Promise<{ text?: string; error?
     if (!chunks || chunks.length === 0) {
       return { error: 'Transcript not available for this video. The video may not have captions enabled.' };
     }
-    const text = chunks.map((c) => c.text).join(' ').trim();
+    const text = groupTimedTranscript(
+      chunks.map((chunk) => ({
+        startSeconds: typeof chunk.offset === 'number'
+          ? chunk.offset / 1000
+          : Number(chunk.offset) / 1000,
+        text: chunk.text,
+      }))
+    );
     if (!text) {
       return { error: 'Extracted transcript is empty. The video may not have meaningful captions.' };
     }

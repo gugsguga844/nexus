@@ -21,6 +21,8 @@ interface AuthContextType {
   isNewUser: boolean;
   refreshCredits: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateDisplayName: (displayName: string) => Promise<void>;
+  updateAvatar: (file: File) => Promise<void>;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   signUpWithEmail: (fullName: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -35,6 +37,8 @@ const AuthContext = createContext<AuthContextType>({
   isNewUser: false,
   refreshCredits: async () => { },
   refreshProfile: async () => { },
+  updateDisplayName: async () => { },
+  updateAvatar: async () => { },
   signInWithEmail: async () => { },
   signUpWithEmail: async () => { },
   signOut: async () => { },
@@ -75,11 +79,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
-      .select('credits, identity_verified, verification_bonus_claimed')
+      .select('display_name, avatar_url, credits, identity_verified, verification_bonus_claimed')
       .eq('id', supaUser.id)
       .single();
 
     if (profile && !profileError) {
+      setUser({
+        ...mapped,
+        displayName: profile.display_name ?? mapped.displayName,
+        photoURL: profile.avatar_url ?? mapped.photoURL,
+      });
       setCredits(profile.credits ?? 0);
       setIdentityVerified(profile.identity_verified ?? false);
       setVerificationBonusClaimed(profile.verification_bonus_claimed ?? false);
@@ -93,10 +102,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const ensuredJson = await ensured.json().catch(() => null);
       if (ensured.ok && ensuredJson?.profile) {
         const ensuredProfile = ensuredJson.profile as {
+          display_name?: string | null;
+          avatar_url?: string | null;
           credits?: number;
           identity_verified?: boolean;
           verification_bonus_claimed?: boolean;
         };
+        setUser({
+          ...mapped,
+          displayName: ensuredProfile.display_name ?? mapped.displayName,
+          photoURL: ensuredProfile.avatar_url ?? mapped.photoURL,
+        });
         setCredits(ensuredProfile.credits ?? 0);
         setIdentityVerified(ensuredProfile.identity_verified ?? false);
         setVerificationBonusClaimed(ensuredProfile.verification_bonus_claimed ?? false);
@@ -154,14 +170,81 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
     const { data } = await supabase
       .from('profiles')
-      .select('credits, identity_verified, verification_bonus_claimed')
+      .select('display_name, avatar_url, credits, identity_verified, verification_bonus_claimed')
       .eq('id', user.id)
       .single();
     if (data) {
+      setUser((prev) => prev ? {
+        ...prev,
+        displayName: data.display_name ?? prev.displayName,
+        photoURL: data.avatar_url ?? prev.photoURL,
+      } : prev);
       setCredits(data.credits ?? 0);
       setIdentityVerified(data.identity_verified ?? false);
       setVerificationBonusClaimed(data.verification_bonus_claimed ?? false);
     }
+  };
+
+  const updateDisplayName = async (displayName: string) => {
+    if (!user) return;
+
+    const trimmed = displayName.trim();
+    const { error } = await supabase
+      .from('profiles')
+      .update({ display_name: trimmed || null })
+      .eq('id', user.id);
+
+    if (error) throw error;
+
+    setUser((prev) => prev ? { ...prev, displayName: trimmed || null } : prev);
+  };
+
+  const updateAvatar = async (file: File) => {
+    if (!user) return;
+
+    const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedMimeTypes.includes(file.type)) {
+      throw new Error('Please choose a JPG, PNG, or WEBP image.');
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      throw new Error('Avatar must be 2 MB or smaller.');
+    }
+
+    const filePath = `${user.id}/${Date.now()}-${file.name}`;
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, {
+        cacheControl: '3600',
+        upsert: false,
+        contentType: file.type,
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { data: publicUrlData } = supabase.storage
+      .from('avatars')
+      .getPublicUrl(filePath);
+
+    const publicUrl = publicUrlData.publicUrl;
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({ avatar_url: publicUrl })
+      .eq('id', user.id);
+
+    if (profileError) throw profileError;
+
+    const { error: authError } = await supabase.auth.updateUser({
+      data: {
+        avatar_url: publicUrl,
+      },
+    });
+
+    if (authError) throw authError;
+
+    setUser((prev) => prev ? { ...prev, photoURL: publicUrl } : prev);
   };
 
   useEffect(() => {
@@ -231,6 +314,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isNewUser,
         refreshCredits,
         refreshProfile,
+        updateDisplayName,
+        updateAvatar,
         signInWithEmail,
         signUpWithEmail,
         signOut,

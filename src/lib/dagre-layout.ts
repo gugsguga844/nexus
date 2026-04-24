@@ -1,5 +1,5 @@
 import Dagre from '@dagrejs/dagre';
-import type { Node, Edge } from '@xyflow/react';
+import { Position, type Node, type Edge } from '@xyflow/react';
 
 /**
  * Node dimension constants for dagre layout calculations.
@@ -14,7 +14,7 @@ const NODE_DIMENSIONS: Record<string, { width: number; height: number }> = {
 const DEFAULT_DIMENSIONS = { width: 220, height: 60 };
 
 export interface LayoutOptions {
-  direction?: 'LR' | 'TB';  // Kept for compatibility; two-sided layout always uses LR+mirror
+  direction?: 'radial' | 'LR' | 'TB';
   nodeSpacing?: number;      // Vertical spacing between nodes
   rankSpacing?: number;      // Horizontal spacing between levels
 }
@@ -42,11 +42,12 @@ function layoutSubgraph(
   nodes: Node[],
   edges: Edge[],
   nodeSpacing: number,
-  rankSpacing: number
+  rankSpacing: number,
+  rankdir: 'LR' | 'TB' = 'LR'
 ): Map<string, { x: number; y: number }> {
   const g = new Dagre.graphlib.Graph().setDefaultEdgeLabel(() => ({}));
   g.setGraph({
-    rankdir: 'LR',
+    rankdir,
     nodesep: nodeSpacing,
     ranksep: rankSpacing,
     marginx: 0,
@@ -83,6 +84,67 @@ function layoutSubgraph(
   return positions;
 }
 
+function assignHandlesByPosition(
+  nodes: Node[],
+  edges: Edge[],
+  direction: 'radial' | 'LR' | 'TB'
+) {
+  const nodeMap = new Map(nodes.map((node) => [node.id, node] as const));
+
+  return edges.map((edge) => {
+    const sourceNode = nodeMap.get(edge.source);
+    const targetNode = nodeMap.get(edge.target);
+    if (!sourceNode || !targetNode) return edge;
+
+    if (direction === 'TB') {
+      return { ...edge, sourceHandle: 'source-bottom', targetHandle: 'target-top' };
+    }
+
+    if (direction === 'LR') {
+      return { ...edge, sourceHandle: 'source-right', targetHandle: 'target-left' };
+    }
+
+    if ((targetNode.position?.x ?? 0) < (sourceNode.position?.x ?? 0)) {
+      return { ...edge, sourceHandle: 'source-left', targetHandle: 'target-right' };
+    }
+
+    return { ...edge, sourceHandle: 'source-right', targetHandle: 'target-left' };
+  });
+}
+
+function getSingleDirectionLayout(
+  nodes: Node[],
+  edges: Edge[],
+  rankdir: 'LR' | 'TB',
+  nodeSpacing: number,
+  rankSpacing: number
+): { nodes: Node[]; edges: Edge[] } {
+  const visibleNodes = nodes.filter((n) => !n.hidden);
+  const visibleNodeIds = new Set(visibleNodes.map((n) => n.id));
+  const visibleEdges = edges.filter(
+    (e) => !e.hidden && visibleNodeIds.has(e.source) && visibleNodeIds.has(e.target)
+  );
+
+  const positions = layoutSubgraph(visibleNodes, visibleEdges, nodeSpacing, rankSpacing, rankdir);
+  const layoutedNodes = nodes.map((node) => {
+    if (node.hidden) return node;
+    const pos = positions.get(node.id);
+    if (!pos) return node;
+    return {
+      ...node,
+      position: pos,
+      sourcePosition: rankdir === 'TB' ? Position.Bottom : Position.Right,
+      targetPosition: rankdir === 'TB' ? Position.Top : Position.Left,
+      data: { ...node.data, _side: rankdir === 'TB' ? 'down' : 'right' },
+    };
+  });
+
+  return {
+    nodes: layoutedNodes,
+    edges: assignHandlesByPosition(layoutedNodes, edges, rankdir),
+  };
+}
+
 /**
  * Two-sided "Mind Map" layout.
  *
@@ -98,7 +160,11 @@ export function getLayoutedElements(
   edges: Edge[],
   options: LayoutOptions = {}
 ): { nodes: Node[]; edges: Edge[] } {
-  const { nodeSpacing = 50, rankSpacing = 200 } = options;
+  const { direction = 'radial', nodeSpacing = 50, rankSpacing = 200 } = options;
+
+  if (direction === 'LR' || direction === 'TB') {
+    return getSingleDirectionLayout(nodes, edges, direction, nodeSpacing, rankSpacing);
+  }
 
   // Filter to visible only
   const visibleNodes = nodes.filter((n) => !n.hidden);
@@ -162,12 +228,12 @@ export function getLayoutedElements(
 
   // --- Layout RIGHT side (LR) ---
   const rightPositions = rightNodes.length > 1
-    ? layoutSubgraph(rightNodes, rightEdges, nodeSpacing, rankSpacing)
+    ? layoutSubgraph(rightNodes, rightEdges, nodeSpacing, rankSpacing, 'LR')
     : new Map<string, { x: number; y: number }>();
 
   // --- Layout LEFT side (also LR, will be mirrored) ---
   const leftPositionsRaw = leftNodes.length > 1
-    ? layoutSubgraph(leftNodes, leftEdges, nodeSpacing, rankSpacing)
+    ? layoutSubgraph(leftNodes, leftEdges, nodeSpacing, rankSpacing, 'LR')
     : new Map<string, { x: number; y: number }>();
 
   // Center root position: pick (0, 0) as the root center
@@ -237,30 +303,21 @@ export function getLayoutedElements(
     return {
       ...node,
       position: pos,
+      sourcePosition:
+        node.id === rootNode.id
+          ? Position.Right
+          : side === 'left'
+            ? Position.Left
+            : Position.Right,
+      targetPosition:
+        node.id === rootNode.id
+          ? Position.Left
+          : side === 'left'
+            ? Position.Right
+            : Position.Left,
       data: { ...node.data, _side: node.id === rootNode.id ? 'center' : side },
     };
   });
 
-  // Update edges: left-side edges need swapped handles for correct routing
-  const layoutedEdges = edges.map((edge) => {
-    const isLeftSide =
-      leftNodeIds.has(edge.target) ||
-      (edge.source === rootNode.id && leftNodeIds.has(edge.target));
-
-    if (isLeftSide) {
-      return {
-        ...edge,
-        sourceHandle: 'source-left',
-        targetHandle: 'target-right',
-      };
-    }
-    // Right-side: use default handles
-    return {
-      ...edge,
-      sourceHandle: 'source-right',
-      targetHandle: 'target-left',
-    };
-  });
-
-  return { nodes: layoutedNodes, edges: layoutedEdges };
+  return { nodes: layoutedNodes, edges: assignHandlesByPosition(layoutedNodes, edges, 'radial') };
 }

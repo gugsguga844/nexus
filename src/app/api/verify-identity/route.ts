@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createAdminClient } from '@/lib/supabase-server';
+import { createAdminClient, createServerSupabase } from '@/lib/supabase-server';
+import { addCreditsToUser } from '@/lib/credits';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * POST /api/verify-identity
@@ -7,7 +9,7 @@ import { createAdminClient } from '@/lib/supabase-server';
  * Verifies a user's identity (CPF for Brazil, national ID for others)
  * and awards 10 bonus credits if not already claimed.
  *
- * Body: { userId, country, cpf?, nationalId? }
+ * Body: { country, cpf?, nationalId? }
  */
 
 // ── CPF Validation (Brazilian algorithm) ──
@@ -72,17 +74,31 @@ const BONUS_CREDITS = 10;
 
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createServerSupabase();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateLimit = checkRateLimit({
+      key: `verify-identity:${user.id}`,
+      limit: 5,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many verification attempts. Please wait and try again later.' }, { status: 429 });
+    }
+
     const body = await request.json();
-    const { userId, country, cpf, nationalId } = body as {
-      userId?: string;
+    const { country, cpf, nationalId } = body as {
       country?: string;
       cpf?: string;
       nationalId?: string;
     };
-
-    if (!userId) {
-      return NextResponse.json({ error: 'Missing userId' }, { status: 400 });
-    }
 
     if (!country) {
       return NextResponse.json({ error: 'Missing country' }, { status: 400 });
@@ -94,7 +110,7 @@ export async function POST(request: NextRequest) {
     const { data: profile, error: profileError } = await supabaseAdmin
       .from('profiles')
       .select('credits, identity_verified, verification_bonus_claimed')
-      .eq('id', userId)
+      .eq('id', user.id)
       .single();
 
     if (profileError || !profile) {
@@ -133,7 +149,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 3. Uniqueness check — prevent Sybil
-    const alreadyUsed = await isIdAlreadyUsed(supabaseAdmin, idValue, userId);
+    const alreadyUsed = await isIdAlreadyUsed(supabaseAdmin, idValue, user.id);
     if (alreadyUsed) {
       return NextResponse.json(
         { error: 'This document has already been used for verification.' },
@@ -141,28 +157,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Award bonus credits
-    const newBalance = (profile.credits || 0) + BONUS_CREDITS;
-
     const { error: updateError } = await supabaseAdmin
       .from('profiles')
       .update({
-        credits: newBalance,
         identity_verified: true,
         verification_bonus_claimed: true,
         cpf: idValue,
       })
-      .eq('id', userId);
+      .eq('id', user.id);
 
     if (updateError) {
       console.error('Failed to update profile for verification:', updateError);
       return NextResponse.json({ error: 'Failed to update profile' }, { status: 500 });
     }
 
+    const creditResult = await addCreditsToUser(user.id, BONUS_CREDITS, 'verification_bonus');
+    if (!creditResult.ok) {
+      return NextResponse.json({ error: creditResult.error }, { status: 500 });
+    }
+
     return NextResponse.json({
       ok: true,
       creditsAwarded: BONUS_CREDITS,
-      newBalance,
+      newBalance: creditResult.creditsRemaining,
     });
   } catch (err) {
     console.error('Verify identity error:', err);

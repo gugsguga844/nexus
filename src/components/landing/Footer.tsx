@@ -1,51 +1,56 @@
 export default function Footer() {
   return (
-    <footer className="bg-surface border-t border-slate-200 py-24">
-      <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="flex flex-col md:flex-row justify-between items-start gap-16 border-b border-slate-200 pb-16">
-          <div className="max-w-xs">
-            <div className="flex items-center gap-2 mb-6">
-              <div className="size-6 bg-primary flex items-center justify-center text-white">
-                <span className="material-symbols-outlined text-sm">account_tree</span>
+    <footer className="border-t border-slate-200 bg-white py-20">
+      <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
+        <div className="flex flex-col gap-14 border-b border-slate-200 pb-14 lg:flex-row lg:items-start lg:justify-between">
+          <div className="max-w-sm">
+            <div className="mb-5 flex items-center gap-3">
+              <div className="flex size-9 items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 text-white">
+                <span className="material-symbols-outlined text-[18px]">account_tree</span>
               </div>
-              <span className="text-lg font-black tracking-tighter uppercase italic">NexusMap</span>
+              <div>
+                <div className="text-base font-semibold tracking-[-0.03em] text-slate-950">NexusMap</div>
+                <div className="text-sm text-slate-500">See the big picture, faster.</div>
+              </div>
             </div>
-            <p className="text-sm text-slate-500 font-serif italic leading-relaxed">
-              Elevating conversation to architecture. Editorial AI for the next era of intellectual labor.
+            <p className="text-sm leading-6 text-slate-500">
+              Built for students, operators, and product teams who need structure from messy input without losing speed.
             </p>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-16">
-            <div className="space-y-6">
-              <h5 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Sections</h5>
-              <ul className="space-y-4 text-xs font-bold uppercase tracking-widest">
-                <li><a className="hover:text-primary transition-colors" href="#">The Engine</a></li>
-                <li><a className="hover:text-primary transition-colors" href="#">Gallery</a></li>
-                <li><a className="hover:text-primary transition-colors" href="#">Journal</a></li>
+
+          <div className="grid grid-cols-2 gap-12 md:grid-cols-3">
+            <div className="space-y-4">
+              <h5 className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Product</h5>
+              <ul className="space-y-3 text-sm text-slate-600">
+                <li><a className="transition-colors hover:text-slate-950" href="#product">Demo</a></li>
+                <li><a className="transition-colors hover:text-slate-950" href="#features">Features</a></li>
+                <li><a className="transition-colors hover:text-slate-950" href="#pricing">Pricing</a></li>
               </ul>
             </div>
-            <div className="space-y-6">
-              <h5 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Legal</h5>
-              <ul className="space-y-4 text-xs font-bold uppercase tracking-widest">
-                <li><a className="hover:text-primary transition-colors" href="#">Terms</a></li>
-                <li><a className="hover:text-primary transition-colors" href="#">Privacy</a></li>
+            <div className="space-y-4">
+              <h5 className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Company</h5>
+              <ul className="space-y-3 text-sm text-slate-600">
+                <li><a className="transition-colors hover:text-slate-950" href="/login">Log in</a></li>
+                <li><a className="transition-colors hover:text-slate-950" href="/register">Create account</a></li>
               </ul>
             </div>
-            <div className="space-y-6">
-              <h5 className="text-[10px] font-black uppercase tracking-[0.3em] text-slate-400">Network</h5>
-              <div className="flex gap-4">
-                <a className="size-10 border border-slate-200 flex items-center justify-center hover:border-editorial-black hover:text-primary transition-all" href="#">
-                  <span className="material-symbols-outlined text-lg">alternate_email</span>
+            <div className="space-y-4">
+              <h5 className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-400">Contact</h5>
+              <div className="flex gap-3">
+                <a className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 text-slate-500 transition-all hover:border-slate-950 hover:text-slate-950" href="#">
+                  <span className="material-symbols-outlined text-[18px]">mail</span>
                 </a>
-                <a className="size-10 border border-slate-200 flex items-center justify-center hover:border-editorial-black hover:text-primary transition-all" href="#">
-                  <span className="material-symbols-outlined text-lg">public</span>
+                <a className="flex size-11 items-center justify-center rounded-2xl border border-slate-200 text-slate-500 transition-all hover:border-slate-950 hover:text-slate-950" href="#">
+                  <span className="material-symbols-outlined text-[18px]">language</span>
                 </a>
               </div>
             </div>
           </div>
         </div>
-        <div className="pt-12 flex flex-col md:flex-row justify-between items-center gap-6">
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">&copy; 2025 NexusMap Editorial Intelligence</p>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 italic underline decoration-primary">Design for Deep Thinking</p>
+
+        <div className="flex flex-col gap-4 pt-8 text-sm text-slate-400 md:flex-row md:items-center md:justify-between">
+          <p>© 2026 NexusMap. Product-led thinking for complex ideas.</p>
+          <p>Prompt. Upload. Explore. Export.</p>
         </div>
       </div>
     </footer>

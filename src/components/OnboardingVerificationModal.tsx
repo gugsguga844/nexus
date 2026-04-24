@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { useTranslation } from '@/lib/i18n';
 
 interface OnboardingVerificationModalProps {
   open: boolean;
@@ -26,6 +27,7 @@ export default function OnboardingVerificationModal({
   onClose,
 }: OnboardingVerificationModalProps) {
   const { user, refreshProfile } = useAuth();
+  const { t } = useTranslation();
 
   const [step, setStep] = useState<'form' | 'success'>('form');
   const [cpfValue, setCpfValue] = useState('');
@@ -48,7 +50,6 @@ export default function OnboardingVerificationModal({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          userId: user.id,
           country: 'BR',
           cpf: cpfValue,
         }),
@@ -57,7 +58,7 @@ export default function OnboardingVerificationModal({
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.error || 'Verification failed. Please try again.');
+        setError(data.error || t('onboarding.errors.verificationFailed'));
         setSubmitting(false);
         return;
       }
@@ -67,11 +68,11 @@ export default function OnboardingVerificationModal({
       await refreshProfile();
       setStep('success');
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t('onboarding.errors.generic'));
     } finally {
       setSubmitting(false);
     }
-  }, [user, cpfValue, refreshProfile]);
+  }, [user, cpfValue, refreshProfile, t]);
 
   if (!open) return null;
 
@@ -99,23 +100,22 @@ export default function OnboardingVerificationModal({
             </div>
 
             {/* Header */}
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">Thank you for signing up! 🎉</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">{t('onboarding.signupTitle')}</h2>
             <p className="text-slate-600 font-medium mb-6">
-              You&apos;ve earned <span className="text-primary font-bold">5 free credits</span> to start mapping your ideas.
+              {t('onboarding.signupDescription')}
             </p>
 
             {/* Verification form card */}
             <div className="bg-slate-50 rounded-2xl p-6 border border-slate-100 text-left mb-8">
               <p className="text-sm text-slate-500 leading-relaxed">
-                Want to earn <span className="font-bold text-slate-700">10 extra credits</span>? Simply verify your account to help
-                us keep the system fast and secure against bots.
+                {t('onboarding.verificationDescription')}
               </p>
 
               <div className="mt-6 space-y-4">
                 {/* Email (pre-filled, read-only) */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-tighter" htmlFor="verify-email">
-                    Email Address
+                    {t('onboarding.emailAddress')}
                   </label>
                   <input
                     id="verify-email"
@@ -129,7 +129,7 @@ export default function OnboardingVerificationModal({
                 {/* CPF */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-400 uppercase tracking-tighter" htmlFor="verify-cpf">
-                    CPF
+                    {t('onboarding.cpf')}
                   </label>
                   <input
                     id="verify-cpf"
@@ -164,11 +164,11 @@ export default function OnboardingVerificationModal({
                 {submitting ? (
                   <>
                     <div className="size-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    <span>Verifying...</span>
+                    <span>{t('onboarding.verifying')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Verify &amp; Claim +10 Credits</span>
+                    <span>{t('onboarding.verifyAndClaim')}</span>
                     <span className="material-symbols-outlined text-[20px] transition-transform group-hover:translate-x-1">arrow_forward</span>
                   </>
                 )}
@@ -178,7 +178,7 @@ export default function OnboardingVerificationModal({
                 onClick={handleSkip}
                 className="w-full text-slate-400 hover:text-slate-600 font-bold py-2 text-sm transition-colors"
               >
-                Skip for now
+                {t('onboarding.skip')}
               </button>
             </div>
           </div>
@@ -194,14 +194,14 @@ export default function OnboardingVerificationModal({
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold text-slate-900 mb-2">You&apos;re verified! 🎉</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mb-2">{t('onboarding.successTitle')}</h2>
             <p className="text-slate-500 mb-6">
-              <span className="text-primary font-bold text-lg">+{creditsAwarded} credits</span> have been added to your account.
+              <span className="text-primary font-bold text-lg">{t('onboarding.successDescription', { count: creditsAwarded })}</span>
             </p>
 
             <div className="bg-primary/5 border border-primary/10 rounded-xl p-4 mb-8 inline-flex items-center gap-3">
               <span className="material-symbols-outlined text-primary text-[22px]">account_balance_wallet</span>
-              <span className="text-sm font-bold text-slate-800">You now have 15 credits to explore</span>
+              <span className="text-sm font-bold text-slate-800">{t('onboarding.walletSummary')}</span>
             </div>
 
             <button
@@ -209,7 +209,7 @@ export default function OnboardingVerificationModal({
               onClick={onClose}
               className="w-full bg-primary hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-primary/20 flex items-center justify-center gap-2 group"
             >
-              <span>Start Mapping</span>
+              <span>{t('onboarding.startMapping')}</span>
               <span className="material-symbols-outlined text-[20px] transition-transform group-hover:translate-x-1">arrow_forward</span>
             </button>
           </div>
