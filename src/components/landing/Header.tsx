@@ -17,37 +17,40 @@ export default function LandingHeader() {
   };
 
   return (
-    <header className="fixed top-0 z-[100] w-full bg-white/80 backdrop-blur-xl border-b border-slate-200/60">
-      <div className="max-w-[1400px] mx-auto px-6 lg:px-12">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          <div className="flex items-center gap-2">
-            <div className="size-8 bg-primary flex items-center justify-center text-white">
-              <span className="material-symbols-outlined text-xl">account_tree</span>
-            </div>
-            <span className="text-xl font-black tracking-tighter uppercase italic">NexusMap</span>
+    <header className="fixed top-0 z-[100] w-full border-b border-slate-200/70 bg-white/75 backdrop-blur-2xl">
+      <div className="mx-auto flex h-18 max-w-[1280px] items-center justify-between px-6 lg:h-20 lg:px-10">
+        <Link href="/" className="flex items-center gap-3">
+          <div className="flex size-9 items-center justify-center rounded-2xl border border-slate-200 bg-slate-950 text-white shadow-[0_10px_30px_rgba(15,23,42,0.18)]">
+            <span className="material-symbols-outlined text-[20px]">account_tree</span>
           </div>
-          <nav className="hidden lg:flex items-center gap-12">
-            <a className="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" href="#demo">The Experience</a>
-            <a className="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" href="#features">Components</a>
-            <a className="text-[11px] font-bold uppercase tracking-widest text-slate-500 hover:text-primary transition-colors" href="#pricing">Access</a>
-          </nav>
-          <div className="flex items-center gap-8">
-            {user ? (
-              <Link href="/workspace" className="text-[11px] font-bold uppercase tracking-widest text-slate-900">
-                Workspace
-              </Link>
-            ) : (
-              <button onClick={handleStart} className="text-[11px] font-bold uppercase tracking-widest text-slate-900">
-                Log In
-              </button>
-            )}
-            <button
-              onClick={handleStart}
-              className="bg-primary text-white px-6 py-2.5 text-[11px] font-black uppercase tracking-widest hover:bg-black transition-all"
-            >
-              Start Mapping
+          <div>
+            <div className="text-[15px] font-semibold tracking-[-0.03em] text-slate-950">NexusMap</div>
+            <div className="text-[11px] text-slate-500">Maps for deep work</div>
+          </div>
+        </Link>
+
+        <nav className="hidden items-center gap-8 lg:flex">
+          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#product">Product</a>
+          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#features">Workflows</a>
+          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#pricing">Pricing</a>
+        </nav>
+
+        <div className="flex items-center gap-3">
+          {user ? (
+            <Link href="/workspace" className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 sm:inline-flex">
+              Workspace
+            </Link>
+          ) : (
+            <button onClick={handleStart} className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 sm:inline-flex">
+              Log in
             </button>
-          </div>
+          )}
+          <button
+            onClick={handleStart}
+            className="inline-flex items-center justify-center rounded-full bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-slate-800"
+          >
+            Start mapping
+          </button>
         </div>
       </div>
     </header>

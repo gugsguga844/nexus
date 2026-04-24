@@ -10,11 +10,13 @@ import DashboardHeader from '@/components/dashboard/DashboardHeader';
 import MindMapCanvas, { type MindMapCanvasHandle } from '@/components/dashboard/MindMapCanvas';
 import InsightsPanel from '@/components/dashboard/InsightsPanel';
 import type { NexusDocument } from '@/types';
+import { useTranslation } from '@/lib/i18n';
 
 export default function NexusDashboard() {
   const params = useParams();
   const nexusId = params.id as string;
   const { user, loading: authLoading, refreshCredits } = useAuth();
+  const { t } = useTranslation();
   const [nexus, setNexus] = useState<NexusDocument | null>(null);
   const [loading, setLoading] = useState(true);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -115,7 +117,7 @@ export default function NexusDashboard() {
       <div className="flex items-center justify-center min-h-screen bg-slate-50 font-display">
         <div className="text-center">
           <div className="size-12 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-slate-500 font-medium">Loading mind map...</p>
+          <p className="text-slate-500 font-medium">{t('editor.loadingMindMap')}</p>
         </div>
       </div>
     );
@@ -124,9 +126,13 @@ export default function NexusDashboard() {
   const title = nexus?.title || 'Untitled Nexus';
   const nodes = nexus?.reactFlowData?.nodes || [];
   const edges = nexus?.reactFlowData?.edges || [];
+  const initialTheme =
+    nexus?.reactFlowData && '_theme' in nexus.reactFlowData
+      ? (nexus.reactFlowData as { _theme?: unknown })._theme
+      : undefined;
 
   return (
-    <div className="font-display text-slate-900 overflow-hidden h-screen flex flex-col bg-slate-50">
+    <div className="font-display text-slate-900 overflow-hidden h-screen flex flex-col bg-[linear-gradient(180deg,#fffdfb_0%,#fff8f1_100%)]">
       <DashboardHeader
         title={title}
         onToggleInsights={() => setInsightsOpen(!insightsOpen)}
@@ -138,7 +144,7 @@ export default function NexusDashboard() {
 
       <main className="flex flex-1 overflow-hidden relative">
         <section className="flex-1 relative flex flex-col overflow-hidden">
-          <MapThemeProvider initialTheme={(nexus?.reactFlowData as any)?._theme}>
+          <MapThemeProvider initialTheme={initialTheme}>
             <MindMapCanvas
               ref={canvasRef}
               initialNodes={nodes}
@@ -149,27 +155,31 @@ export default function NexusDashboard() {
             />
           </MapThemeProvider>
 
-          <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm px-4 py-2 rounded-lg border border-slate-200 text-xs text-slate-500 z-10">
-            {nodes.length || 0} nodes · Double-click to edit · Select node for toolbar
+          <div className="absolute bottom-4 left-4 rounded-lg border border-orange-100 bg-white/90 px-4 py-2 text-xs text-slate-500 backdrop-blur-sm z-10 shadow-[0_10px_24px_rgba(15,23,42,0.05)]">
+            {t('editor.helperPill', { count: nodes.length || 0 })}
           </div>
         </section>
 
         <InsightsPanel
           isOpen={insightsOpen}
           onClose={() => setInsightsOpen(false)}
+          nexusId={nexus?.id}
+          source={nexus?.source}
           summary={nexus?.summary || ''}
+          detailedInsights={nexus?.detailedInsights || []}
           actionItems={nexus?.actionItems || []}
+          actionItemsData={nexus?.actionItemsData || []}
           transcript={nexus?.transcript || ''}
         />
 
         {showToast && (
           <div className="absolute bottom-6 right-6 z-20 animate-bounce">
-            <div className="flex items-center gap-3 bg-slate-800 text-white px-4 py-3 rounded-lg shadow-lg">
-              <span className="material-symbols-outlined text-green-400">auto_awesome</span>
-              <div className="text-sm font-medium">Map updated with new context</div>
+            <div className="flex items-center gap-3 rounded-lg border border-orange-200 bg-[linear-gradient(135deg,#1f2937,#0f172a)] px-4 py-3 text-white shadow-[0_20px_40px_rgba(15,23,42,0.24)]">
+              <span className="material-symbols-outlined text-orange-300">auto_awesome</span>
+              <div className="text-sm font-medium">{t('editor.mapUpdated')}</div>
               <button
                 onClick={() => setShowToast(false)}
-                className="text-slate-400 hover:text-white ml-2"
+                className="ml-2 text-slate-400 hover:text-orange-100"
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>

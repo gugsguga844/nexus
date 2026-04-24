@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
-import { calculateMicroActionCost, checkAndDeductCredits } from '@/lib/credits';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * POST /api/generate/subtitle
@@ -21,23 +21,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const rateLimit = checkRateLimit({
+      key: `generate-subtitle:${user.id}`,
+      limit: 30,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many subtitle requests. Please wait a moment and try again.' }, { status: 429 });
+    }
+
     const { nodeLabel, rootTitle } = await request.json();
 
     if (!nodeLabel) {
       return NextResponse.json({ error: 'Missing nodeLabel' }, { status: 400 });
-    }
-
-    const cost = calculateMicroActionCost();
-    const charge = await checkAndDeductCredits(user.id, cost);
-    if (!charge.ok) {
-      return NextResponse.json(
-        {
-          error: charge.error,
-          creditsRequired: charge.creditsRequired,
-          creditsAvailable: charge.creditsAvailable,
-        },
-        { status: charge.status }
-      );
     }
 
     const geminiKey = process.env.GEMINI_API_KEY;
@@ -79,7 +75,7 @@ Return ONLY a JSON object: { "subtitle": "your subtitle here" }`,
       },
     };
 
-    const MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    const MODELS = ['gemini-2.5-flash', 'gemini-3-flash-preview'];
 
     for (const model of MODELS) {
       const url =

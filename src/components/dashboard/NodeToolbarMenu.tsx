@@ -4,6 +4,7 @@ import { useCallback, useState, useRef, useEffect } from 'react';
 import { useReactFlow, type Node, type Edge } from '@xyflow/react';
 import { useMapTheme } from '@/lib/display-settings-context';
 import { buildEdgeStyle, EDGE_ROUTING_TO_RF_TYPE } from '@/lib/map-theme';
+import { useTranslation } from '@/lib/i18n';
 
 /* ─── Utility: strip bullets/list markers from text ─── */
 function stripBullets(text: string): string {
@@ -19,6 +20,17 @@ interface NodeToolbarMenuProps {
   onDirty?: () => void;
   onAskAI?: (nodeId: string) => void;
   onNotify?: (payload: { message: string; actionLabel?: string; actionHref?: string }) => void;
+}
+
+interface ExpandLeafPayload {
+  label?: string;
+}
+
+interface ExpandChildPayload {
+  label?: string;
+  icon?: string;
+  iconColor?: string;
+  leaves?: ExpandLeafPayload[];
 }
 
 /* ─── Menu Item Component ─── */
@@ -87,6 +99,7 @@ export default function NodeToolbarMenu({
 }: NodeToolbarMenuProps) {
   const { setNodes, setEdges, getNode, getEdges, getNodes } = useReactFlow();
   const { theme } = useMapTheme();
+  const { t } = useTranslation();
   const [aiLoading, setAiLoading] = useState(false);
   const [subtitleLoading, setSubtitleLoading] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -108,9 +121,8 @@ export default function NodeToolbarMenu({
       id: childId,
       type: childType,
       position: { x: parent.position.x + offsetX, y: parent.position.y + offsetY },
-      data: {
-        label: childType === 'sub' ? 'New Topic' : 'New Detail',
-        subtitle: childType === 'sub' ? 'Double-click to edit' : undefined,
+        data: {
+        label: childType === 'sub' ? t('nodeMenu.newTopic') : t('nodeMenu.newDetail'),
         icon: childType === 'sub' ? 'lightbulb' : undefined,
         iconColor: childType === 'sub' ? 'text-blue-500' : undefined,
         ...(parentBranchColor ? { branchColor: parentBranchColor } : {}),
@@ -124,7 +136,7 @@ export default function NodeToolbarMenu({
     onLayoutNeeded?.();
     onDirty?.();
     onClose();
-  }, [nodeId, nodeType, getNode, setNodes, setEdges, onClose, onLayoutNeeded, onDirty, theme]);
+  }, [nodeId, nodeType, getNode, setNodes, setEdges, onClose, onLayoutNeeded, onDirty, theme, t]);
 
   /* ─── Add Sibling Node ─── */
   const addSiblingNode = useCallback(() => {
@@ -157,9 +169,8 @@ export default function NodeToolbarMenu({
         x: currentNode.position.x,
         y: currentNode.position.y + 120,
       },
-      data: {
-        label: siblingType === 'sub' ? 'New Topic' : 'New Detail',
-        subtitle: siblingType === 'sub' ? 'Double-click to edit' : undefined,
+        data: {
+        label: siblingType === 'sub' ? t('nodeMenu.newTopic') : t('nodeMenu.newDetail'),
         icon: siblingType === 'sub' ? 'lightbulb' : undefined,
         iconColor: siblingType === 'sub' ? 'text-blue-500' : undefined,
         ...(currentBranchColor ? { branchColor: currentBranchColor } : {}),
@@ -176,7 +187,7 @@ export default function NodeToolbarMenu({
     onLayoutNeeded?.();
     onDirty?.();
     onClose();
-  }, [nodeId, getNode, getEdges, setNodes, setEdges, onClose, onLayoutNeeded, onDirty, addChildNode, theme]);
+  }, [nodeId, getNode, getEdges, setNodes, setEdges, onClose, onLayoutNeeded, onDirty, addChildNode, theme, t]);
 
   /* ─── Delete Node ─── */
   const deleteNode = useCallback(() => {
@@ -236,6 +247,7 @@ export default function NodeToolbarMenu({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           nodeLabel: String(node.data?.label || ''),
+          nodeType,
           parentLabel: parentNode ? String(parentNode.data?.label || '') : undefined,
           existingChildren: existingChildLabels,
         }),
@@ -255,7 +267,7 @@ export default function NodeToolbarMenu({
 
       if (!response.ok) throw new Error('AI expansion failed');
 
-      const { children } = await response.json();
+      const { children } = (await response.json()) as { children: ExpandChildPayload[] };
       if (!children || !Array.isArray(children)) throw new Error('Invalid response');
 
       const childType = nodeType === 'leaf' ? 'leaf' : nodeType === 'core' ? 'sub' : 'leaf';
@@ -264,13 +276,12 @@ export default function NodeToolbarMenu({
       // Inherit branchColor from parent node
       const branchColor = (node.data as Record<string, unknown>)?.branchColor as string | undefined;
 
-      const newNodes: Node[] = children.map((child: any, i: number) => ({
+      const newNodes: Node[] = children.map((child: ExpandChildPayload, i: number) => ({
         id: `ai-${timestamp}-${i}`,
         type: childType,
         position: { x: node.position.x + 400, y: node.position.y + (i - 1) * 100 },
         data: {
           label: stripBullets(String(child.label || '').slice(0, 40)),
-          subtitle: child.subtitle ? stripBullets(String(child.subtitle)) : undefined,
           icon: childType === 'sub' ? (child.icon || 'auto_awesome') : undefined,
           iconColor: childType === 'sub' ? (child.iconColor || 'text-purple-500') : undefined,
           ...(branchColor ? { branchColor } : {}),
@@ -281,6 +292,36 @@ export default function NodeToolbarMenu({
         buildNewEdge(nodeId, n.id, node, theme)
       );
 
+      const grandchildNodes: Node[] = [];
+      const grandchildEdges: Edge[] = [];
+
+      if (nodeType === 'core') {
+        children.forEach((child: ExpandChildPayload, i: number) => {
+          const parentSubNode = newNodes[i];
+          const childLeaves = Array.isArray(child?.leaves) ? child.leaves : [];
+
+          childLeaves.forEach((leaf: ExpandLeafPayload, leafIndex: number) => {
+            const leafId = `ai-${timestamp}-${i}-${leafIndex}`;
+            grandchildNodes.push({
+              id: leafId,
+              type: 'leaf',
+              position: {
+                x: parentSubNode.position.x + 320,
+                y: parentSubNode.position.y + (leafIndex - (childLeaves.length - 1) / 2) * 70,
+              },
+              data: {
+                label: stripBullets(String(leaf?.label || '').slice(0, 40)),
+                ...(branchColor ? { branchColor } : {}),
+              },
+            });
+
+            grandchildEdges.push(
+              buildNewEdge(parentSubNode.id, leafId, parentSubNode, theme)
+            );
+          });
+        });
+      }
+
       const existingNodes = getNodes();
       const existingEdgesAll = getEdges();
 
@@ -289,24 +330,25 @@ export default function NodeToolbarMenu({
           n.id === nodeId ? { ...n, data: { ...n.data, aiLoading: false } } : n
         ),
         ...newNodes,
+        ...grandchildNodes,
       ]);
-      setEdges([...existingEdgesAll, ...newEdges]);
+      setEdges([...existingEdgesAll, ...newEdges, ...grandchildEdges]);
       onLayoutNeeded?.();
       onDirty?.();
     } catch (err) {
       if (err instanceof Error && err.message === 'INSUFFICIENT_CREDITS') {
         onNotify?.({
-          message: 'Not enough credits! This action costs 1 credit. Please upgrade your plan.',
-          actionLabel: 'Go to Credits',
+          message: t('nodeMenu.notifications.insufficientCredits'),
+          actionLabel: t('nodeMenu.notifications.goToCredits'),
           actionHref: '/workspace/credits',
         });
       } else if (err instanceof Error && err.message === 'UNAUTHORIZED') {
-        onNotify?.({ message: 'You are not logged in. Please sign in again.' });
+        onNotify?.({ message: t('nodeMenu.notifications.unauthorized') });
       } else if (err instanceof Error && err.message === 'HIGH_DEMAND') {
-        onNotify?.({ message: 'The AI model is experiencing high traffic. Please wait a few seconds and try again.' });
+        onNotify?.({ message: t('nodeMenu.notifications.highDemand') });
       } else {
         console.error('AI Expand error:', err);
-        onNotify?.({ message: 'AI expansion failed. Please try again.' });
+        onNotify?.({ message: t('nodeMenu.notifications.aiExpandFailed') });
       }
       setNodes((nds) =>
         nds.map((n) =>
@@ -318,13 +360,13 @@ export default function NodeToolbarMenu({
     }
 
     onClose();
-  }, [nodeId, nodeType, getNode, getEdges, getNodes, setNodes, setEdges, onClose, onLayoutNeeded, onDirty, onNotify, theme]);
+  }, [nodeId, nodeType, getNode, getEdges, getNodes, setNodes, setEdges, onClose, onLayoutNeeded, onDirty, onNotify, theme, t]);
 
 
   /* ─── Ask AI (opens inline input via callback) ─── */
   const handleAskAI = useCallback(() => {
     onAskAI?.(nodeId);
-  }, [nodeId, onClose, onAskAI]);
+  }, [nodeId, onAskAI]);
 
   /* ─── Generate Subtitle ─── */
   const handleGenerateSubtitle = useCallback(async () => {
@@ -381,14 +423,14 @@ export default function NodeToolbarMenu({
     } catch (err) {
       if (err instanceof Error && err.message === 'INSUFFICIENT_CREDITS') {
         onNotify?.({
-          message: 'Not enough credits! This action costs 1 credit. Please upgrade your plan.',
-          actionLabel: 'Go to Credits',
+          message: t('nodeMenu.notifications.insufficientCredits'),
+          actionLabel: t('nodeMenu.notifications.goToCredits'),
           actionHref: '/workspace/credits',
         });
       } else if (err instanceof Error && err.message === 'UNAUTHORIZED') {
-        onNotify?.({ message: 'You are not logged in. Please sign in again.' });
+        onNotify?.({ message: t('nodeMenu.notifications.unauthorized') });
       } else if (err instanceof Error && err.message === 'HIGH_DEMAND') {
-        onNotify?.({ message: 'The AI model is experiencing high traffic. Please wait a few seconds and try again.' });
+        onNotify?.({ message: t('nodeMenu.notifications.highDemand') });
       } else {
         console.error('Generate subtitle error:', err);
       }
@@ -402,7 +444,7 @@ export default function NodeToolbarMenu({
     }
 
     onClose();
-  }, [nodeId, getNode, getNodes, setNodes, onClose, onDirty, onLayoutNeeded, onNotify]);
+  }, [nodeId, getNode, getNodes, setNodes, onClose, onDirty, onLayoutNeeded, onNotify, t]);
 
   /* ─── Keyboard shortcuts inside the menu ─── */
   useEffect(() => {
@@ -427,20 +469,20 @@ export default function NodeToolbarMenu({
       <div className="px-1 py-0.5">
         <MenuItem
           icon="auto_awesome"
-          label="AI Expand"
+          label={t('nodeMenu.aiExpand')}
           loading={aiLoading}
           disabled={aiLoading}
           onClick={handleAIExpand}
         />
         <MenuItem
           icon="chat"
-          label="Ask AI"
+          label={t('nodeMenu.askAi')}
           shortcut="⌘J"
           onClick={handleAskAI}
         />
         <MenuItem
           icon="magic_button"
-          label="Generate Subtitle"
+          label={t('nodeMenu.generateSubtitle')}
           loading={subtitleLoading}
           disabled={subtitleLoading || aiLoading}
           onClick={handleGenerateSubtitle}
@@ -451,15 +493,15 @@ export default function NodeToolbarMenu({
 
       {/* Section 2: Structure */}
       <div className="px-1 py-0.5">
-        <MenuItem icon="subdirectory_arrow_right" label="Add Child" shortcut="Tab" onClick={addChildNode} />
-        <MenuItem icon="unfold_more" label="Add Sibling" shortcut="Enter" onClick={addSiblingNode} />
+        <MenuItem icon="subdirectory_arrow_right" label={t('nodeMenu.addChild')} shortcut="Tab" onClick={addChildNode} />
+        <MenuItem icon="unfold_more" label={t('nodeMenu.addSibling')} shortcut="Enter" onClick={addSiblingNode} />
       </div>
 
       <div className="border-b border-slate-100 mx-2" />
 
       {/* Section 3: Danger */}
       <div className="px-1 py-0.5">
-        <MenuItem icon="delete" label="Delete Node" shortcut="⌫" danger onClick={deleteNode} />
+        <MenuItem icon="delete" label={t('nodeMenu.deleteNode')} shortcut="⌫" danger onClick={deleteNode} />
       </div>
     </div>
   );

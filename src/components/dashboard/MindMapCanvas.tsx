@@ -202,10 +202,16 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
     // --- Auto Layout Function ---
     const runAutoLayout = useCallback(
       (currentNodes: Node[], currentEdges: Edge[], animated = true) => {
+        const layoutDirection =
+          themeRef.current.layoutDirection === 'down'
+            ? 'TB'
+            : themeRef.current.layoutDirection === 'right'
+              ? 'LR'
+              : 'radial';
         const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
           currentNodes,
           currentEdges,
-          { direction: 'LR', nodeSpacing: 50, rankSpacing: 200 }
+          { direction: layoutDirection, nodeSpacing: 50, rankSpacing: 200 }
         );
 
         const enhancedLayoutedEdges = enhanceEdges(layoutedEdges, themeRef.current);
@@ -263,6 +269,11 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
         runAutoLayout(initialNodes, enhanceEdges(initialEdges), false);
       }
     }, [initialNodes, initialEdges, runAutoLayout]);
+
+    useEffect(() => {
+      if (!initializedRef.current || !nodesRef.current.length) return;
+      runAutoLayout(nodesRef.current, edgesRef.current, true);
+    }, [theme.layoutDirection, runAutoLayout]);
 
     // Cleanup
     useEffect(() => {
@@ -489,7 +500,6 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
             position: { x: selectedNode.position.x + 400, y: selectedNode.position.y + (Math.random() - 0.5) * 200 },
             data: {
               label: childType === 'sub' ? 'New Topic' : 'New Detail',
-              subtitle: childType === 'sub' ? 'Double-click to edit' : undefined,
               icon: childType === 'sub' ? 'lightbulb' : undefined,
               iconColor: childType === 'sub' ? 'text-blue-500' : undefined,
             },
@@ -525,7 +535,6 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
             position: { x: selectedNode.position.x, y: selectedNode.position.y + 120 },
             data: {
               label: sibType === 'sub' ? 'New Topic' : 'New Detail',
-              subtitle: sibType === 'sub' ? 'Double-click to edit' : undefined,
               icon: sibType === 'sub' ? 'lightbulb' : undefined,
               iconColor: sibType === 'sub' ? 'text-blue-500' : undefined,
             },
@@ -646,7 +655,7 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
         id,
         type: 'sub',
         position: { x: 400 + Math.random() * 200, y: 200 + Math.random() * 200 },
-        data: { label: 'New Topic', subtitle: 'Double-click to edit', icon: 'lightbulb', iconColor: 'text-blue-500' },
+        data: { label: 'New Topic', icon: 'lightbulb', iconColor: 'text-blue-500' },
       };
       setNodes((nds) => [...nds, newNode]);
       onDirtyRef.current?.();

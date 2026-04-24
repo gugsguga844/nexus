@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { useTranslation } from '@/lib/i18n';
 
 interface InsufficientCreditsModalProps {
   open: boolean;
@@ -15,6 +16,7 @@ export default function InsufficientCreditsModal({
   creditsRequired,
   creditsAvailable,
 }: InsufficientCreditsModalProps) {
+  const { t } = useTranslation();
   const handleBuyCredits = useCallback(() => {
     window.location.href = '/workspace/credits';
   }, []);
@@ -43,8 +45,8 @@ export default function InsufficientCreditsModal({
               <span className="material-symbols-outlined text-white text-[24px]">account_balance_wallet</span>
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white">Insufficient Credits</h3>
-              <p className="text-sm text-white/80">You need more credits to continue</p>
+              <h3 className="text-lg font-bold text-white">{t('modals.insufficientCredits.title')}</h3>
+              <p className="text-sm text-white/80">{t('modals.insufficientCredits.description')}</p>
             </div>
           </div>
         </div>
@@ -53,27 +55,29 @@ export default function InsufficientCreditsModal({
         <div className="px-6 py-5">
           <div className="flex items-center justify-between bg-slate-50 rounded-xl p-4 mb-4">
             <div className="text-center flex-1">
-              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">Required</p>
+              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">{t('modals.insufficientCredits.required')}</p>
               <p className="text-2xl font-bold text-slate-800">{creditsRequired ?? '?'}</p>
-              <p className="text-[11px] text-slate-400">credits</p>
+              <p className="text-[11px] text-slate-400">{t('modals.insufficientCredits.credits')}</p>
             </div>
             <div className="h-10 w-px bg-slate-200" />
             <div className="text-center flex-1">
-              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">Available</p>
+              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">{t('modals.insufficientCredits.available')}</p>
               <p className="text-2xl font-bold text-red-500">{creditsAvailable ?? 0}</p>
-              <p className="text-[11px] text-slate-400">credits</p>
+              <p className="text-[11px] text-slate-400">{t('modals.insufficientCredits.credits')}</p>
             </div>
             <div className="h-10 w-px bg-slate-200" />
             <div className="text-center flex-1">
-              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">Shortfall</p>
+              <p className="text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">{t('modals.insufficientCredits.shortfall')}</p>
               <p className="text-2xl font-bold text-primary">{shortfall ?? '?'}</p>
-              <p className="text-[11px] text-slate-400">credits</p>
+              <p className="text-[11px] text-slate-400">{t('modals.insufficientCredits.credits')}</p>
             </div>
           </div>
 
           <p className="text-sm text-slate-500 text-center mb-5">
-            This action requires <strong className="text-slate-700">{creditsRequired} credit{creditsRequired !== 1 ? 's' : ''}</strong>.
-            Purchase more credits to continue generating mind maps.
+            {t('modals.insufficientCredits.body', {
+              count: creditsRequired ?? 0,
+              plural: creditsRequired !== 1 ? 's' : '',
+            })}
           </p>
 
           <div className="flex gap-3">
@@ -81,14 +85,14 @@ export default function InsufficientCreditsModal({
               onClick={onClose}
               className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               onClick={handleBuyCredits}
               className="flex-1 px-4 py-2.5 rounded-xl bg-primary hover:bg-blue-600 text-white text-sm font-semibold transition-all shadow-lg shadow-primary/25 flex items-center justify-center gap-2"
             >
               <span className="material-symbols-outlined text-[18px]">shopping_cart</span>
-              Buy Credits
+              {t('modals.insufficientCredits.buyCredits')}
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
-import { createAdminClient } from '@/lib/supabase-server';
+import { addCreditsToUser } from '@/lib/credits';
 
 /**
  * POST /api/webhooks/stripe
@@ -49,33 +49,16 @@ export async function POST(request: NextRequest) {
         }
 
         try {
-            const supabase = createAdminClient();
+            const creditResult = await addCreditsToUser(userId, creditsToAdd, 'stripe_checkout', {
+                checkoutSessionId: session.id,
+                packageId: session.metadata?.packageId ?? null,
+            });
 
-            // Atomically add credits using RPC or manual read+write
-            const { data: profile, error: fetchError } = await supabase
-                .from('profiles')
-                .select('credits')
-                .eq('id', userId)
-                .single();
-
-            if (fetchError || !profile) {
-                console.error('Failed to fetch profile:', fetchError);
-                return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
+            if (!creditResult.ok) {
+                return NextResponse.json({ error: creditResult.error }, { status: 500 });
             }
 
-            const newBalance = (profile.credits || 0) + creditsToAdd;
-
-            const { error: updateError } = await supabase
-                .from('profiles')
-                .update({ credits: newBalance })
-                .eq('id', userId);
-
-            if (updateError) {
-                console.error('Failed to update credits:', updateError);
-                return NextResponse.json({ error: 'Credit update failed' }, { status: 500 });
-            }
-
-            console.log(`✅ Added ${creditsToAdd} credits to user ${userId}. New balance: ${newBalance}`);
+            console.log(`✅ Added ${creditsToAdd} credits to user ${userId}. New balance: ${creditResult.creditsRemaining}`);
         } catch (err) {
             console.error('Webhook processing error:', err);
             return NextResponse.json({ error: 'Processing failed' }, { status: 500 });

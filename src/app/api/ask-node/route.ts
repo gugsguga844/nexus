@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { calculateMicroActionCost, checkAndDeductCredits } from '@/lib/credits';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,6 +13,15 @@ export async function POST(request: NextRequest) {
 
     if (userError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateLimit = checkRateLimit({
+      key: `ask-node:${user.id}`,
+      limit: 30,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many Ask AI requests. Please wait a moment and try again.' }, { status: 429 });
     }
 
     const body = await request.json().catch(() => null);
@@ -31,7 +41,7 @@ export async function POST(request: NextRequest) {
     }
 
     const cost = calculateMicroActionCost();
-    const charge = await checkAndDeductCredits(user.id, cost);
+    const charge = await checkAndDeductCredits(user.id, cost, 'ask_node_ai');
     if (!charge.ok) {
       return NextResponse.json(
         {

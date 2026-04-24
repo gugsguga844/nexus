@@ -4,6 +4,12 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { createNexus } from '@/lib/database';
+import { useTranslation } from '@/lib/i18n';
+import {
+  defaultOutputLanguageForLocale,
+  type OutputLanguage,
+} from '@/lib/output-language';
+import OutputLanguageMenu from '@/components/workspace/OutputLanguageMenu';
 
 interface UploadModalProps {
   onClose: () => void;
@@ -15,7 +21,9 @@ export default function UploadModal({ onClose }: UploadModalProps) {
   const [progress, setProgress] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { user } = useAuth();
+  const { locale, t } = useTranslation();
   const router = useRouter();
+  const [outputLanguage, setOutputLanguage] = useState<OutputLanguage>(() => defaultOutputLanguageForLocale(locale));
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
@@ -37,7 +45,7 @@ export default function UploadModal({ onClose }: UploadModalProps) {
     try {
       const formData = new FormData();
       formData.append('audio', file);
-      formData.append('userId', user.id);
+      formData.append('outputLanguage', outputLanguage);
 
       setProgress(30);
 
@@ -49,7 +57,7 @@ export default function UploadModal({ onClose }: UploadModalProps) {
       setProgress(70);
 
       if (!response.ok) {
-        throw new Error('Processing failed');
+        throw new Error(t('upload.processingFailed'));
       }
 
       const result = await response.json();
@@ -60,7 +68,9 @@ export default function UploadModal({ onClose }: UploadModalProps) {
         duration: result.duration || '00:00',
         source: file.type.includes('zoom') ? 'Zoom Audio' : 'Uploaded',
         summary: result.summary || '',
+        detailedInsights: result.detailedInsights || [],
         actionItems: result.actionItems || [],
+        actionItemsData: result.actionItemsData || [],
         transcript: result.transcript || '',
         reactFlowData: result.reactFlowData || { nodes: [], edges: [] },
         status: 'completed',
@@ -82,7 +92,7 @@ export default function UploadModal({ onClose }: UploadModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-xl font-bold text-slate-900">Upload Audio File</h3>
+          <h3 className="text-xl font-bold text-slate-900">{t('upload.title')}</h3>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-slate-600 transition-colors">
             <span className="material-symbols-outlined">close</span>
           </button>
@@ -100,12 +110,12 @@ export default function UploadModal({ onClose }: UploadModalProps) {
                 cloud_upload
               </span>
               <p className="font-bold text-slate-700 mb-1">
-                {file ? file.name : 'Drop your audio file here'}
+                {file ? file.name : t('upload.dropTitle')}
               </p>
               <p className="text-sm text-slate-500">
                 {file
                   ? `${(file.size / (1024 * 1024)).toFixed(2)} MB`
-                  : 'MP3, WAV, M4A, WebM — Max 100MB'}
+                  : t('upload.maxSize')}
               </p>
             </div>
             <input
@@ -115,13 +125,16 @@ export default function UploadModal({ onClose }: UploadModalProps) {
               onChange={handleFileSelect}
               className="hidden"
             />
-            <button
-              onClick={handleUpload}
-              disabled={!file}
-              className="w-full mt-6 py-3 bg-primary-workspace text-white font-bold rounded-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-600 transition-all shadow-lg shadow-primary-workspace/20"
-            >
-              Process with AI
-            </button>
+            <div className="mt-6 flex items-center justify-between gap-3">
+              <OutputLanguageMenu value={outputLanguage} onChange={setOutputLanguage} />
+              <button
+                onClick={handleUpload}
+                disabled={!file}
+                className="inline-flex items-center gap-2 rounded-full bg-primary-workspace px-5 py-3 text-sm font-bold text-white shadow-lg shadow-primary-workspace/20 transition-all hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {t('upload.processWithAi')}
+              </button>
+            </div>
           </>
         ) : (
           <div className="text-center py-8">
@@ -141,12 +154,12 @@ export default function UploadModal({ onClose }: UploadModalProps) {
             <p className="font-bold text-slate-900 text-lg">{progress}%</p>
             <p className="text-sm text-slate-500 mt-2">
               {progress < 30
-                ? 'Uploading audio...'
+                ? t('upload.uploading')
                 : progress < 70
-                  ? 'Transcribing with AI...'
+                  ? t('upload.transcribing')
                   : progress < 90
-                    ? 'Generating mind map...'
-                    : 'Finalizing...'}
+                    ? t('upload.generating')
+                    : t('upload.finalizing')}
             </p>
           </div>
         )}

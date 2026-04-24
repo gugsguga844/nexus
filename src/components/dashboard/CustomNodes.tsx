@@ -3,11 +3,18 @@
 import { memo, useState, useCallback, useRef, useEffect } from 'react';
 import { Handle, Position, type NodeProps, useReactFlow, useEdges } from '@xyflow/react';
 import { useMapTheme } from '@/lib/display-settings-context';
+import type { NodeShape } from '@/lib/map-theme';
+import { useTranslation } from '@/lib/i18n';
 
 /* ─── Utility: strip bullet markers ─── */
 
 function stripBullets(text: string): string {
   return text.replace(/^[\s]*[•\-\*▸▹►◦‣⁃]\s*/gm, '').trim();
+}
+
+function getShapeClass(shape: NodeShape, roundedClass: string) {
+  if (shape === 'rounded') return roundedClass;
+  return 'rounded-none';
 }
 
 /* ─── Inline Editable Text ─── */
@@ -21,6 +28,7 @@ interface EditableTextProps {
 }
 
 function EditableText({ value, placeholder, className, hideWhenEmptyOnExport, onCommit }: EditableTextProps) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -84,7 +92,7 @@ function EditableText({ value, placeholder, className, hideWhenEmptyOnExport, on
         e.stopPropagation();
         setEditing(true);
       }}
-      title="Double-click to edit"
+      title={t('nodes.doubleClickToEdit')}
     >
       {stripBullets(value) ? (
         stripBullets(value)
@@ -122,6 +130,7 @@ interface CollapseToggleProps {
 }
 
 function CollapseToggle({ nodeId, collapsed, side = 'right' }: CollapseToggleProps) {
+  const { t } = useTranslation();
   const { setNodes, setEdges, getNodes, getEdges } = useReactFlow();
 
   const animateDurationMs = 180;
@@ -250,7 +259,7 @@ function CollapseToggle({ nodeId, collapsed, side = 'right' }: CollapseTogglePro
       onClick={toggle}
       onMouseDown={(e) => e.stopPropagation()}
       className={`absolute ${side === 'left' ? '-left-3' : '-right-3'} top-1/2 -translate-y-1/2 z-10 size-6 rounded-full bg-white border-2 border-slate-200 shadow-md flex items-center justify-center text-slate-500 hover:border-primary hover:text-primary hover:shadow-lg transition-all duration-200 hover:scale-110`}
-      title={collapsed ? 'Expand branch' : 'Collapse branch'}
+      title={collapsed ? t('nodes.expandBranch') : t('nodes.collapseBranch')}
     >
       <span className="material-symbols-outlined text-[14px] font-bold">
         {collapsed ? 'add' : 'remove'}
@@ -287,10 +296,12 @@ interface CoreNodeData {
 
 export const CoreNode = memo(function CoreNode({ id, data, selected }: NodeProps) {
   const d = data as CoreNodeData;
+  const { t } = useTranslation();
   const { theme, showNodeIcons } = useMapTheme();
   const update = useUpdateNodeData(id);
   const hasChildren = useHasAnyChildren(id);
   const hasSubtitle = !!stripBullets(d.subtitle || '');
+  const shape = theme.nodeShape;
   const bgClass = d.bgColor || theme.coreNodeFill;
   const textClass = d.textColor || theme.coreNodeText;
   const anim = (d as any)?.__anim as 'in' | 'out' | undefined;
@@ -301,16 +312,22 @@ export const CoreNode = memo(function CoreNode({ id, data, selected }: NodeProps
       {hasChildren && <CollapseToggle nodeId={id} collapsed={!!d.collapsed} side="right" />}
 
       <div
-        className={`w-72 ${bgClass} rounded-2xl border-2 p-5 flex items-center transition-all duration-300 ${d.aiLoading
+        className={`w-72 ${shape !== 'underline' ? bgClass : ''} ${shape === 'underline' ? 'border-b-[3px] border-x-0 border-t-0 px-2 py-3 shadow-none hover:shadow-none' : `${getShapeClass(shape, 'rounded-2xl')} border-2 p-5`} flex items-center transition-all duration-300 ${d.aiLoading
           ? 'border-violet-400 ring-4 ring-violet-400/20 animate-pulse shadow-xl shadow-violet-200/40'
           : selected
             ? 'border-primary ring-4 ring-primary/15 shadow-xl shadow-primary/10'
             : 'shadow-lg shadow-slate-200/60 hover:shadow-xl hover:shadow-slate-300/50'
           } ${showNodeIcons ? 'gap-4' : 'justify-center'}`}
         style={{
-          ...(!d.aiLoading && !selected ? { borderColor: theme.coreNodeBorder } : {}),
+          ...(shape === 'underline'
+            ? (!d.aiLoading && !selected
+              ? { backgroundColor: 'transparent', borderColor: 'transparent', borderBottomColor: theme.coreNodeBorder }
+              : { backgroundColor: 'transparent' })
+            : (!d.aiLoading && !selected ? { borderColor: theme.coreNodeBorder } : {})),
         }}
       >
+        <Handle id="target-top" type="target" position={Position.Top} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm !opacity-0" />
+        <Handle id="source-top" type="source" position={Position.Top} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm !opacity-0" />
         <Handle id="target-left" type="target" position={Position.Left} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm" />
         <Handle id="source-left" type="source" position={Position.Left} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm !opacity-0" />
 
@@ -333,19 +350,29 @@ export const CoreNode = memo(function CoreNode({ id, data, selected }: NodeProps
           />
           {d.subtitleLoading ? (
             <div className="h-3 w-24 bg-slate-200 rounded-full mt-1.5 animate-pulse" />
-          ) : (
+          ) : hasSubtitle ? (
             <EditableText
               value={d.subtitle || ''}
-              placeholder="Add subtitle..."
+              placeholder={t('nodes.addSubtitle')}
               className="text-xs text-slate-400 block mt-1 leading-relaxed"
               hideWhenEmptyOnExport
               onCommit={(v) => update('subtitle', v)}
             />
-          )}
+          ) : selected ? (
+            <EditableText
+              value=""
+              placeholder={t('nodes.addDetails')}
+              className="text-xs text-slate-400/80 block mt-1 leading-relaxed"
+              hideWhenEmptyOnExport
+              onCommit={(v) => update('subtitle', v)}
+            />
+          ) : null}
         </div>
 
         <Handle id="source-right" type="source" position={Position.Right} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm" />
         <Handle id="target-right" type="target" position={Position.Right} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm !opacity-0" />
+        <Handle id="source-bottom" type="source" position={Position.Bottom} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm !opacity-0" />
+        <Handle id="target-bottom" type="target" position={Position.Bottom} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm !opacity-0" />
       </div>
     </div>
   );
@@ -373,6 +400,7 @@ export const SubNode = memo(function SubNode({ id, data, selected }: NodeProps) 
   const update = useUpdateNodeData(id);
   const hasChildren = useHasAnyChildren(id);
   const hasSubtitle = !!stripBullets(d.subtitle || '');
+  const shape = theme.nodeShape;
   const bgClass = d.bgColor || theme.nodeFill;
   const textClass = d.textColor || theme.nodeText;
   const iconColor = d.iconColor || 'text-purple-500';
@@ -401,18 +429,28 @@ export const SubNode = memo(function SubNode({ id, data, selected }: NodeProps) 
       {hasChildren && <CollapseToggle nodeId={id} collapsed={!!d.collapsed} side={toggleSide} />}
 
       <div
-        className={`w-60 rounded-xl border border-l-[3px] ${accentBorderClass} p-3.5 transition-all duration-300 ${!isFilled ? bgClass : ''} ${d.aiLoading
+        className={`w-60 ${shape === 'underline' ? 'rounded-none border-b-[3px] border-x-0 border-t-0 px-1 py-2.5 shadow-none hover:shadow-none' : `${getShapeClass(shape, 'rounded-xl')} border border-l-[3px] ${accentBorderClass} p-3.5`} transition-all duration-300 ${shape !== 'underline' && !isFilled ? bgClass : ''} ${d.aiLoading
           ? 'border-violet-400 ring-4 ring-violet-400/20 animate-pulse shadow-lg shadow-violet-200/40'
           : selected
             ? 'border-primary ring-4 ring-primary/10 shadow-lg shadow-primary/5'
             : 'shadow-md shadow-slate-200/50 hover:shadow-lg hover:shadow-slate-300/40'
           }`}
         style={{
-          ...(branch ? { borderLeftColor: branch } : {}),
-          ...(isFilled ? { backgroundColor: fillColor + '1A' } : {}),
-          ...(!d.aiLoading && !selected && !branch ? { borderColor: theme.nodeBorder } : {}),
+          ...(shape === 'underline'
+            ? {
+                backgroundColor: 'transparent',
+                borderColor: 'transparent',
+                borderBottomColor: branch || theme.nodeBorder,
+              }
+            : {
+                ...(branch ? { borderLeftColor: branch } : {}),
+                ...(isFilled ? { backgroundColor: fillColor + '1A' } : {}),
+                ...(!d.aiLoading && !selected && !branch ? { borderColor: theme.nodeBorder } : {}),
+              }),
         }}
       >
+        <Handle id="target-top" type="target" position={Position.Top} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm !opacity-0" />
+        <Handle id="source-top" type="source" position={Position.Top} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm !opacity-0" />
         <Handle id="target-left" type="target" position={Position.Left} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm" />
         <Handle id="source-left" type="source" position={Position.Left} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm !opacity-0" />
 
@@ -448,20 +486,30 @@ export const SubNode = memo(function SubNode({ id, data, selected }: NodeProps) 
             />
             {d.subtitleLoading ? (
               <div className="h-2.5 w-20 bg-slate-200 rounded-full mt-1.5 animate-pulse" />
-            ) : (
+            ) : hasSubtitle ? (
               <EditableText
                 value={d.subtitle || ''}
-                placeholder="Add details..."
+                placeholder={t('nodes.addDetails')}
                 className="text-[11px] text-slate-400 block mt-1 leading-relaxed"
                 hideWhenEmptyOnExport
                 onCommit={(v) => update('subtitle', v)}
               />
-            )}
+            ) : selected ? (
+              <EditableText
+                value=""
+                placeholder={t('nodes.addDetails')}
+                className="text-[11px] text-slate-400/80 block mt-1 leading-relaxed"
+                hideWhenEmptyOnExport
+                onCommit={(v) => update('subtitle', v)}
+              />
+            ) : null}
           </div>
         </div>
 
         <Handle id="source-right" type="source" position={Position.Right} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm" />
         <Handle id="target-right" type="target" position={Position.Right} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm !opacity-0" />
+        <Handle id="source-bottom" type="source" position={Position.Bottom} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm !opacity-0" />
+        <Handle id="target-bottom" type="target" position={Position.Bottom} className="!bg-slate-400 !w-2.5 !h-2.5 !border-2 !border-white !shadow-sm !opacity-0" />
       </div>
     </div>
   );
@@ -481,6 +529,7 @@ export const LeafNode = memo(function LeafNode({ id, data, selected }: NodeProps
   const d = data as LeafNodeData;
   const { theme, filledNodes } = useMapTheme();
   const update = useUpdateNodeData(id);
+  const shape = theme.nodeShape;
   const bgClass = d.bgColor || theme.nodeFill;
   const textClass = d.textColor || (theme.nodeText === 'text-slate-800' ? 'text-slate-600' : theme.nodeText);
   const anim = (d as any)?.__anim as 'in' | 'out' | undefined;
@@ -491,15 +540,21 @@ export const LeafNode = memo(function LeafNode({ id, data, selected }: NodeProps
   return (
     <div className={`relative transition-all duration-200 ${anim === 'out' ? 'opacity-0 scale-95 pointer-events-none' : anim === 'in' ? 'opacity-0 scale-95' : ''}`}>
       <div
-        className={`rounded-xl border px-4 py-2.5 transition-all duration-300 text-xs font-medium ${!isFilled ? bgClass : ''} ${selected
+        className={`${shape === 'underline' ? 'rounded-none border-b-[3px] border-x-0 border-t-0 px-1 py-2 shadow-none hover:shadow-none' : `${getShapeClass(shape, 'rounded-xl')} border px-4 py-2.5`} transition-all duration-300 text-xs font-medium ${shape !== 'underline' && !isFilled ? bgClass : ''} ${selected
           ? 'border-primary ring-4 ring-primary/10 shadow-md shadow-primary/5'
           : 'shadow-sm shadow-slate-100/80 hover:shadow-md'
           }`}
         style={{
-          ...(isFilled ? { backgroundColor: fillColor + '15' } : {}),
-          ...(!selected ? { borderColor: theme.nodeBorder } : {}),
+          ...(shape === 'underline'
+            ? { backgroundColor: 'transparent', borderColor: 'transparent', borderBottomColor: branch || theme.nodeBorder }
+            : {
+                ...(isFilled ? { backgroundColor: fillColor + '15' } : {}),
+                ...(!selected ? { borderColor: theme.nodeBorder } : {}),
+              }),
         }}
       >
+        <Handle id="target-top" type="target" position={Position.Top} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
+        <Handle id="source-top" type="source" position={Position.Top} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="target-left" type="target" position={Position.Left} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="source-left" type="source" position={Position.Left} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
 
@@ -518,6 +573,8 @@ export const LeafNode = memo(function LeafNode({ id, data, selected }: NodeProps
 
         <Handle id="source-right" type="source" position={Position.Right} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="target-right" type="target" position={Position.Right} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
+        <Handle id="source-bottom" type="source" position={Position.Bottom} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
+        <Handle id="target-bottom" type="target" position={Position.Bottom} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
       </div>
     </div>
   );

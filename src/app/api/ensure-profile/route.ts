@@ -1,9 +1,9 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { createAdminClient, createServerSupabase } from '@/lib/supabase-server';
 
 const INITIAL_CREDITS = 5;
 
-export async function POST(_request: NextRequest) {
+export async function POST() {
   try {
     const supabase = await createServerSupabase();
     const {
@@ -16,10 +16,17 @@ export async function POST(_request: NextRequest) {
     }
 
     const supabaseAdmin = createAdminClient();
+    const userMetadata = (user.user_metadata ?? {}) as {
+      full_name?: string;
+      name?: string;
+      display_name?: string;
+      avatar_url?: string;
+      picture?: string;
+    };
 
     const { data: existingProfile, error: fetchError } = await supabaseAdmin
       .from('profiles')
-      .select('credits, identity_verified, verification_bonus_claimed')
+      .select('display_name, avatar_url, credits, identity_verified, verification_bonus_claimed')
       .eq('id', user.id)
       .single();
 
@@ -32,13 +39,9 @@ export async function POST(_request: NextRequest) {
     const { error: upsertError } = await supabaseAdmin.from('profiles').upsert(
       {
         id: user.id,
-        display_name:
-          (user.user_metadata as any)?.full_name ??
-          (user.user_metadata as any)?.name ??
-          (user.user_metadata as any)?.display_name ??
-          null,
+        display_name: userMetadata.full_name ?? userMetadata.name ?? userMetadata.display_name ?? null,
         email: user.email ?? null,
-        avatar_url: (user.user_metadata as any)?.avatar_url ?? (user.user_metadata as any)?.picture ?? null,
+        avatar_url: userMetadata.avatar_url ?? userMetadata.picture ?? null,
         credits: INITIAL_CREDITS,
         identity_verified: false,
         verification_bonus_claimed: false,
@@ -53,7 +56,7 @@ export async function POST(_request: NextRequest) {
 
     const { data: profile, error: refetchError } = await supabaseAdmin
       .from('profiles')
-      .select('credits, identity_verified, verification_bonus_claimed')
+      .select('display_name, avatar_url, credits, identity_verified, verification_bonus_claimed')
       .eq('id', user.id)
       .single();
 

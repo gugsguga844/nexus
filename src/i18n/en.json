@@ -1,72 +1,525 @@
 {
-    "brand": {
-        "tagline": "AI Mind Mapping"
+  "brand": {
+    "tagline": "AI Mind Mapping",
+    "workspace": "Workspace"
+  },
+  "nav": {
+    "library": "Library",
+    "credits": "Credits",
+    "support": "Support",
+    "supportAdmin": "Support admin",
+    "settings": "Settings"
+  },
+  "common": {
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "close": "Close",
+    "user": "User",
+    "anonymous": "Anonymous",
+    "save": "Save",
+    "saving": "Saving...",
+    "remove": "Remove",
+    "search": "Search",
+    "open": "Open",
+    "loading": "Loading...",
+    "processing": "Processing...",
+    "thinking": "Thinking...",
+    "working": "Working...",
+    "back": "Back",
+    "free": "Free",
+    "reset": "Reset",
+    "status": "Status",
+    "email": "Email",
+    "zoom": "Zoom",
+    "discard": "Discard",
+    "redirecting": "Redirecting..."
+  },
+  "workspace": {
+    "title": "Workspace",
+    "searchPlaceholder": "Search mind maps...",
+    "creditsRemaining": "{count} Credits Remaining",
+    "uploadNewAudio": "Upload New Audio",
+    "topUp": "Top up",
+    "outputLanguageAria": "Select output language",
+    "verificationBannerTitle": "Verify your account and earn 10 bonus credits",
+    "verificationBannerDescription": "A quick verification keeps your workspace ready for bigger sessions.",
+    "createLabel": "Create",
+    "createTitle": "Start a new Nexus",
+    "createDescription": "Choose how you want to begin. Everything here is focused on getting you into the map quickly.",
+    "stats": {
+      "maps": "Maps",
+      "credits": "Credits",
+      "nodes": "Nodes",
+      "actions": "Actions"
     },
-    "nav": {
-        "library": "Library",
-        "credits": "Credits",
-        "settings": "Settings"
+    "tabs": {
+      "prompt": "Prompt",
+      "files": "Upload",
+      "web": "Web"
     },
-    "workspace": {
-        "title": "Workspace",
-        "searchPlaceholder": "Search mind maps...",
-        "creditsRemaining": "{count} Credits Remaining",
-        "uploadNewAudio": "Upload New Audio",
-        "recentConversions": "Recent Conversions",
-        "recentConversionsDesc": "Manage and explore your generated visual mind maps and transcripts.",
-        "allDates": "All Dates",
-        "sourceAll": "Source: All",
-        "statusCompleted": "Status: Completed",
-        "loadMore": "Load More Conversions",
-        "loadingWorkspace": "Loading workspace...",
-        "loadingMindMap": "Loading mind map..."
+    "promptPlaceholder": "Type a topic, paste notes, or outline an idea...",
+    "promptHelp": "Best for ideas, notes, summaries, and rough planning.",
+    "generateMap": "Generate map",
+    "processFile": "Process file",
+    "extractAndMap": "Extract and map",
+    "dropFilesTitle": "Drop audio or PDFs here",
+    "dropFilesDescription": "Supports `mp3`, `wav`, `m4a`, and `pdf` files.",
+    "youtubePlaceholder": "https://www.youtube.com/watch?v=...",
+    "youtubeHelp": "Use this when the source already exists on YouTube.",
+    "libraryLabel": "Library",
+    "libraryTitle": "Recent conversions",
+    "libraryDescription": "A simple dashboard view of your latest maps.",
+    "filters": {
+      "allDates": "All dates",
+      "source": "Source"
     },
-    "credits": {
-        "title": "Credits & Billing",
-        "subtitle": "Refill your credits and view your transaction history.",
-        "currentBalance": "Current Balance",
-        "creditsLabel": "Credits",
-        "creditExplanation": "1 Credit = 1 Minute of high-fidelity audio mapping",
-        "autoRefillOff": "Auto-refill: Off",
-        "choosePackage": "Choose a Credit Package",
-        "mostPopular": "Most Popular",
-        "purchasePack": "Purchase Pack",
-        "transactionHistory": "Transaction History",
-        "downloadReceipts": "Download All Receipts",
-        "starterName": "Starter Bundle",
-        "starterDesc": "Perfect for quick small projects.",
-        "proName": "Pro Creator",
-        "proDesc": "Ideal for regular meeting mapping.",
-        "enterpriseName": "Enterprise Pack",
-        "enterpriseDesc": "For teams and large archives."
+    "emptyTitle": "Your library is empty",
+    "emptyDescription": "Create your first map from the panel above and it will appear here.",
+    "card": {
+      "audio": "Audio",
+      "document": "Document",
+      "prompt": "Prompt",
+      "nexus": "Nexus",
+      "page": "page",
+      "pages": "pages",
+      "nodes": "nodes"
     },
-    "dashboard": {
-        "export": "Export",
-        "share": "Share",
-        "viewInsights": "View Insights",
-        "saveMap": "Save Map",
-        "saving": "Saving...",
-        "saved": "Saved",
-        "addNode": "Add Node",
-        "editHint": "Double-click to edit · Right-click for toolbar",
-        "mapUpdated": "Map updated with new context"
+    "actions": {
+      "open": "Open",
+      "remove": "Remove"
     },
-    "upload": {
-        "title": "Upload Audio",
-        "dragDrop": "Drag & drop your audio file here",
-        "or": "or",
-        "browse": "Browse Files",
-        "supportedFormats": "Supports MP3, WAV, M4A, OGG up to 200MB",
-        "processing": "Processing your audio...",
-        "transcribing": "Transcribing with AI...",
-        "generating": "Generating mind map..."
+    "errors": {
+      "unsupportedFile": "Unsupported file type. Please upload an audio file (.mp3, .wav, .m4a) or a PDF document.",
+      "processFile": "Failed to process file",
+      "processPrompt": "Failed to process prompt",
+      "invalidYoutube": "Please paste a valid YouTube URL (e.g., https://www.youtube.com/watch?v=...).",
+      "processYoutube": "Failed to process YouTube video"
     },
-    "common": {
-        "delete": "Delete",
-        "cancel": "Cancel",
-        "confirm": "Confirm",
-        "close": "Close",
-        "user": "User",
-        "anonymous": "Anonymous"
+    "progress": {
+      "sendingToAi": "Sending to AI...",
+      "generatingMindMap": "Generating mind map...",
+      "buildingStructure": "Building structure...",
+      "almostDone": "Almost done...",
+      "extractingSubtitles": "Extracting subtitles...",
+      "complete": "{progress}% complete"
+    },
+    "loadingWorkspace": "Loading workspace...",
+    "loadingMindMap": "Loading mind map..."
+  },
+  "credits": {
+    "sectionLabel": "Credits",
+    "pageTitle": "Your usage and top-up hub.",
+    "pageDescription": "This area now shows your real balance, real credit activity, and a clear view of how credits are used across NexusMap.",
+    "availableBalance": "Available balance",
+    "balanceDescription": "Credits are used when you generate maps, expand nodes with AI, or export results.",
+    "thisMonth": "This month",
+    "creditsAdded": "Credits added",
+    "recentUsage": "Recent usage",
+    "creditsConsumed": "Credits consumed",
+    "accountStatus": "Account status",
+    "accountVerifiedDescription": "Your identity is verified and the bonus has already been recorded.",
+    "accountPendingDescription": "Verifying your account adds trust and unlocks 10 extra credits.",
+    "verification": "Verification",
+    "completed": "Completed",
+    "pending": "Pending",
+    "welcomeBonus": "Welcome bonus",
+    "claimed": "Claimed",
+    "available": "Available",
+    "topUpTitle": "Top up your balance",
+    "topUpDescription": "We kept the packages simple and aligned with how the product is used today.",
+    "mostPopular": "Most popular",
+    "creditsAddedAfterPayment": "credits added immediately after payment",
+    "buyPackage": "Buy package",
+    "howCreditsWork": "How credits work",
+    "howCreditsWorkDescription": "This area needed to be clearer, so the real usage logic now sits right next to purchasing.",
+    "activityTitle": "Credit activity",
+    "activityDescription": "Real purchases, bonuses, and usage show up here.",
+    "loadingActivity": "Loading activity...",
+    "noActivityTitle": "No activity yet",
+    "noActivityDescription": "Once you purchase credits, verify your account, or use AI features, the ledger will appear here.",
+    "balanceAfter": "Balance {count}",
+    "paymentConfirmed": "Payment confirmed. Your credits are now available.",
+    "packages": {
+      "starter": {
+        "name": "Starter",
+        "description": "For everyday idea mapping without friction."
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Best value for teams and frequent creators."
+      }
+    },
+    "quickFacts": {
+      "promptTitle": "Prompts and quick AI actions",
+      "promptDescription": "1 credit for prompt generation and canvas micro-actions.",
+      "pdfTitle": "PDFs and documents",
+      "pdfDescription": "Usually 1 credit for every 5 pages.",
+      "mediaTitle": "YouTube and audio",
+      "mediaDescription": "Cost scales with the length of the source material."
+    },
+    "activity": {
+      "default": "Credit activity",
+      "stripe_checkout": "Credit package purchased",
+      "verification_bonus": "Identity verification bonus",
+      "export_charge": "Map export",
+      "generate_from_prompt": "Created from prompt",
+      "generate_from_pdf": "Created from PDF",
+      "generate_from_audio": "Created from audio",
+      "generate_from_youtube": "Created from YouTube",
+      "ask_node_ai": "Ask AI on node",
+      "ask_nexus_ai": "Ask AI in insights",
+      "ask_nexus_ai_refund": "Ask AI refund",
+      "expand_node_ai": "AI node expansion",
+      "generate_subtitle_ai": "AI subtitle generation"
     }
+  },
+  "settings": {
+    "sectionLabel": "Settings",
+    "pageTitle": "A more honest, more useful account center.",
+    "pageDescription": "This area has been reorganized to reflect the product as it exists today: real profile data, real verification state, real balance, and shortcuts to what is actually available.",
+    "profileLabel": "Profile",
+    "yourAccount": "Your account",
+    "profileDescription": "Adjust the name shown across the workspace and the rest of the product.",
+    "avatarHint": "Use the camera badge to upload a PNG, JPG, or WEBP up to 2 MB.",
+    "currentBalance": "Current balance",
+    "displayName": "Display name",
+    "displayNamePlaceholder": "How should we refer to you?",
+    "emailDescription": "Your email is managed by your current login. Direct editing is not available here yet.",
+    "saveProfile": "Save profile",
+    "discard": "Discard",
+    "savingProfile": "Saving...",
+    "verificationTitle": "Verification and trust",
+    "verifiedDescription": "Your account is already verified. It helped protect the system from abuse and your bonus has already been applied.",
+    "unverifiedDescription": "This was the biggest missing piece here: making your verification status and associated bonus visible and actionable.",
+    "verified": "Verified",
+    "notVerifiedYet": "Not verified yet",
+    "bonus": "Bonus",
+    "bonusClaimed": "10 credits already added",
+    "bonusAvailable": "10 credits available after verification",
+    "verifyAccount": "Verify account",
+    "workspacePreferences": "Workspace preferences",
+    "workspacePreferencesDescription": "Clarity matters more than pretending depth here: NexusMap does not yet have a full per-user preference center.",
+    "productLanguage": "Product language",
+    "productLanguageDescription": "Right now the interface follows your browser language automatically. Once we add a persisted preference, it should live here.",
+    "advancedSecurity": "Notifications and advanced security",
+    "advancedSecurityDescription": "The old controls here were only visual. They were removed until we have real persistence and behavior to support them.",
+    "accountBilling": "Account and billing",
+    "accountBillingDescription": "This keeps the things that should always be close at hand: credits, billing history, and a clean way to leave your session.",
+    "creditsCardDescription": "Review your balance, packages, and activity ledger.",
+    "session": "Session",
+    "sessionActive": "Active in this browser",
+    "sessionDescription": "Sign out whenever you are on a shared device.",
+    "signOut": "Sign out",
+    "signingOut": "Signing out...",
+    "dangerLabel": "Danger zone",
+    "dangerTitle": "Permanently delete your account",
+    "dangerDescription": "This is an important compliance requirement. Deleting your account permanently removes your maps, credits, and personal data.",
+    "deleteAccount": "Delete account",
+    "avatarModalLabel": "Adjust avatar",
+    "avatarModalTitle": "Choose the perfect framing.",
+    "avatarModalDescription": "Use the round crop preview to see exactly how the avatar will look in the product.",
+    "saveAvatar": "Save avatar",
+    "deleteModalTitle": "Are you sure?",
+    "deleteModalDescription": "This will permanently delete all your mind maps, credits, and personal data. This action cannot be undone.",
+    "deleteModalPrompt": "Type DELETE to confirm.",
+    "deleteAccountPermanently": "Delete account permanently",
+    "deleting": "Deleting...",
+    "errors": {
+      "readImage": "Failed to read selected image.",
+      "invalidAvatarType": "Please choose a JPG, PNG, or WEBP image.",
+      "avatarTooLarge": "Avatar must be 2 MB or smaller.",
+      "updateAvatar": "We could not update your avatar right now.",
+      "saveAvatar": "We could not save the avatar right now.",
+      "displayNameRequired": "Please enter a name for your profile.",
+      "saveProfile": "We could not save your changes right now.",
+      "deleteAccount": "We could not delete your account right now.",
+      "deleteConfirmation": "Type DELETE to confirm account deletion.",
+      "deleteAccountFailed": "Failed to delete account."
+    },
+    "success": {
+      "avatarUpdated": "Avatar updated successfully.",
+      "profileUpdated": "Profile updated successfully."
+    }
+  },
+  "support": {
+    "sectionLabel": "Support",
+    "pageTitle": "A direct channel for bugs, credits, and good ideas.",
+    "pageDescription": "This area was added for launch: when something goes wrong or when you have a clear suggestion, there is now a proper place to record it inside the product.",
+    "form": {
+      "supportTitle": "Open a support request",
+      "supportDescription": "Describe the problem with enough context so we can review credits, generation, exports, or account issues quickly.",
+      "suggestionTitle": "Send a product suggestion",
+      "suggestionDescription": "Use this space to tell us what felt missing, what worked well, and what would make NexusMap better for you.",
+      "category": "Category",
+      "subject": "Subject",
+      "subjectPlaceholder": "Summarize the topic in one line",
+      "message": "Message",
+      "messagePlaceholder": "Explain what happened, what you expected, and any context that would help us review it.",
+      "send": "Send now",
+      "sending": "Sending...",
+      "notice": "Your submission stays in your own history so you can revisit it later."
+    },
+    "side": {
+      "title": "How to use this channel",
+      "description": "We wanted something simple and honest here: not a giant help desk promise, but a real place to log what needs attention."
+    },
+    "history": {
+      "title": "Your recent submissions",
+      "description": "Support requests and suggestions appear here with a simple status.",
+      "loading": "Loading submissions...",
+      "emptyTitle": "No submissions yet",
+      "emptyDescription": "Once you open a support request or send a suggestion, it will show up here.",
+      "settingsCta": "Back to settings"
+    }
+  },
+  "dashboard": {
+    "export": "Export",
+    "share": "Share",
+    "viewInsights": "View Insights",
+    "saveMap": "Save Map",
+    "saving": "Saving...",
+    "saved": "Saved",
+    "addNode": "Add Node",
+    "backToWorkspace": "Back to Workspace",
+    "generating": {
+      "png": "Generating PNG...",
+      "svg": "Generating SVG...",
+      "pdf": "Generating PDF..."
+    },
+    "exportOptions": {
+      "png": {
+        "title": "Image (PNG)",
+        "description": "Standard resolution"
+      },
+      "svg": {
+        "title": "Vector (SVG)",
+        "description": "Infinitely scalable"
+      },
+      "pdf": {
+        "title": "Document (PDF)",
+        "description": "Professional format"
+      },
+      "fiveCredits": "5 Credits"
+    }
+  },
+  "editor": {
+    "loadingMindMap": "Loading mind map...",
+    "helperPill": "{count} nodes · Double-click to edit · Select node for toolbar",
+    "mapUpdated": "Map updated with new context"
+  },
+  "insights": {
+    "label": "Insights",
+    "titles": {
+      "video": "Video Insights",
+      "document": "Document Insights",
+      "audio": "Audio Insights",
+      "prompt": "Prompt Insights",
+      "session": "Session Insights"
+    },
+    "tabs": {
+      "summary": "Summary",
+      "actions": "Actions",
+      "transcript": "Transcript"
+    },
+    "sections": {
+      "keyTakeaways": "Key Takeaways",
+      "detailedInsights": "Detailed Insights",
+      "askedAi": "Asked AI",
+      "actionItems": "Action Items",
+      "fullTranscript": "Full Transcript",
+      "customInsight": "Custom Insight",
+      "customActionSet": "Custom Action Set"
+    },
+    "summaryFallback": {
+      "title": "Key Insight {index}"
+    },
+    "askAi": {
+      "title": "Ask AI",
+      "summaryDescription": "Pull more insights from the transcript without leaving the panel.",
+      "actionsDescription": "Generate extra tasks from the transcript with real timestamps.",
+      "summaryPlaceholder": "Ask for a deeper takeaway, metric, or hidden pattern...",
+      "actionsPlaceholder": "Ask for more tasks, follow-ups, or decisions...",
+      "button": "Ask AI",
+      "thinking": "Thinking...",
+      "failed": "Ask AI failed.",
+      "failedBeforeResponse": "Ask AI failed before we could finish the response.",
+      "footer": "Ask AI uses the saved transcript for this Nexus and appends the reply locally to this panel."
+    },
+    "copy": {
+      "all": "Copy all",
+      "copied": "Copied",
+      "failed": "Copy failed"
+    },
+    "empty": {
+      "summary": "No summary available.",
+      "detailedInsights": "No detailed insights available yet.",
+      "actionItems": "No action items detected.",
+      "transcriptSearch": "No transcript matches your search.",
+      "transcript": "No transcript available."
+    },
+    "searchTranscript": "Search transcript...",
+    "searchTranscriptSr": "Search in transcript"
+  },
+  "stylePanel": {
+    "title": "Style",
+    "tabs": {
+      "theme": "Theme",
+      "branch": "Branch",
+      "node": "Node"
+    },
+    "empty": {
+      "selectNodeTitle": "Select a node",
+      "branchDescription": "Select a node to edit branch style.",
+      "branchUnavailableTitle": "Branch style unavailable",
+      "branchUnavailableDescription": "Select a core or sub node to edit branch style.",
+      "nodeDescription": "Select a node to edit its colors, icon, and overrides."
+    },
+    "sections": {
+      "presets": "Presets",
+      "layout": "Layout",
+      "typography": "Typography",
+      "edgeStyle": "Edge Style",
+      "nodeStyle": "Node Style",
+      "display": "Display",
+      "branchColor": "Branch Color",
+      "background": "Background",
+      "textColor": "Text Color",
+      "accentColor": "Accent Color",
+      "icon": "Icon"
+    },
+    "labels": {
+      "color": "Color",
+      "colorsManagedByBranches": "Colors managed by branches",
+      "pathShape": "Path Shape",
+      "thickness": "Thickness",
+      "lineStyle": "Line Style",
+      "nodeShape": "Node Shape",
+      "resetNodeStyle": "Reset to theme defaults",
+      "selectNode": "Select a node",
+      "branchScopeNote": "Applies to this node and all its descendants."
+    },
+    "options": {
+      "bg": {
+        "white": "White",
+        "slate": "Slate",
+        "purple": "Purple",
+        "blue": "Blue",
+        "emerald": "Emerald",
+        "amber": "Amber",
+        "rose": "Rose",
+        "dark": "Dark"
+      },
+      "text": {
+        "dark": "Dark",
+        "medium": "Medium",
+        "white": "White",
+        "purple": "Purple",
+        "blue": "Blue",
+        "emerald": "Emerald"
+      },
+      "icon": {
+        "purple": "Purple",
+        "orange": "Orange",
+        "emerald": "Emerald",
+        "blue": "Blue",
+        "rose": "Rose",
+        "amber": "Amber"
+      },
+      "width": {
+        "thin": "Thin",
+        "medium": "Medium",
+        "thick": "Thick"
+      },
+      "routing": {
+        "curve": "Curve",
+        "step": "Step",
+        "line": "Line"
+      },
+      "lineStyle": {
+        "solid": "Solid",
+        "dashed": "Dashed"
+      },
+      "layout": {
+        "radial": "Radial",
+        "right": "Left to Right",
+        "down": "Top Down"
+      },
+      "shape": {
+        "rounded": "Rounded",
+        "square": "Square",
+        "underline": "Underline"
+      },
+      "display": {
+        "showIcons": "Show Icons",
+        "colorfulBranches": "Colorful Branches",
+        "filledNodes": "Filled Nodes"
+      }
+    }
+  },
+  "nodeMenu": {
+    "newTopic": "New Topic",
+    "newDetail": "New Detail",
+    "aiExpand": "AI Expand",
+    "askAi": "Ask AI",
+    "generateSubtitle": "Generate Subtitle",
+    "addChild": "Add Child",
+    "addSibling": "Add Sibling",
+    "deleteNode": "Delete Node",
+    "notifications": {
+      "insufficientCredits": "Not enough credits! This action costs 1 credit. Please upgrade your plan.",
+      "goToCredits": "Go to Credits",
+      "unauthorized": "You are not logged in. Please sign in again.",
+      "highDemand": "The AI model is experiencing high traffic. Please wait a few seconds and try again.",
+      "aiExpandFailed": "AI expansion failed. Please try again."
+    }
+  },
+  "nodes": {
+    "doubleClickToEdit": "Double-click to edit",
+    "expandBranch": "Expand branch",
+    "collapseBranch": "Collapse branch",
+    "addSubtitle": "Add subtitle...",
+    "addDetails": "Add details..."
+  },
+  "onboarding": {
+    "signupTitle": "Thank you for signing up! 🎉",
+    "signupDescription": "You've earned 5 free credits to start mapping your ideas.",
+    "verificationDescription": "Want to earn 10 extra credits? Simply verify your account to help us keep the system fast and secure against bots.",
+    "emailAddress": "Email Address",
+    "cpf": "CPF",
+    "verifying": "Verifying...",
+    "verifyAndClaim": "Verify & Claim +10 Credits",
+    "skip": "Skip for now",
+    "successTitle": "You're verified! 🎉",
+    "successDescription": "+{count} credits have been added to your account.",
+    "walletSummary": "You now have 15 credits to explore",
+    "startMapping": "Start Mapping",
+    "errors": {
+      "verificationFailed": "Verification failed. Please try again.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "modals": {
+    "insufficientCredits": {
+      "title": "Insufficient Credits",
+      "description": "You need more credits to continue",
+      "required": "Required",
+      "available": "Available",
+      "shortfall": "Shortfall",
+      "credits": "credits",
+      "body": "This action requires {count} credit{plural}. Purchase more credits to continue generating mind maps.",
+      "buyCredits": "Buy Credits"
+    }
+  },
+  "upload": {
+    "title": "Upload Audio File",
+    "dropTitle": "Drop your audio file here",
+    "maxSize": "MP3, WAV, M4A, WebM — Max 100MB",
+    "processWithAi": "Process with AI",
+    "uploading": "Uploading audio...",
+    "transcribing": "Transcribing with AI...",
+    "generating": "Generating mind map...",
+    "finalizing": "Finalizing...",
+    "processingFailed": "Processing failed"
+  }
 }

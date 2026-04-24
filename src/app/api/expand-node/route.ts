@@ -1,21 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { calculateMicroActionCost, checkAndDeductCredits } from '@/lib/credits';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
  * POST /api/expand-node
  *
  * Takes a node's text and its parent context, and asks Gemini to generate
- * 3 child nodes that expand on the topic.
+ * contextual child nodes that expand on the topic.
  *
- * Body: { nodeLabel: string, parentLabel?: string, existingChildren?: string[] }
+ * Body: { nodeLabel: string, nodeType?: 'core' | 'sub' | 'leaf', parentLabel?: string, existingChildren?: string[] }
  *
- * Returns: { children: Array<{ label: string, subtitle: string, icon: string, iconColor: string }> }
+ * Returns: {
+ *   children: Array<{
+ *     label: string,
+ *     icon: string,
+ *     iconColor: string,
+ *     leaves?: Array<{ label: string }>
+ *   }>
+ * }
  */
 
 const GEMINI_MODELS = [
   'gemini-2.5-flash',
-  'gemini-2.0-flash',
+  'gemini-3-flash-preview',
 ] as const;
 
 export async function POST(request: NextRequest) {
@@ -30,14 +38,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { nodeLabel, parentLabel, userPrompt, existingChildren } = await request.json();
+    const rateLimit = checkRateLimit({
+      key: `expand-node:${user.id}`,
+      limit: 30,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many expand requests. Please wait a moment and try again.' }, { status: 429 });
+    }
+
+    const { nodeLabel, nodeType, parentLabel, userPrompt, existingChildren } = await request.json();
 
     if (!nodeLabel) {
       return NextResponse.json({ error: 'Missing nodeLabel' }, { status: 400 });
     }
 
     const cost = calculateMicroActionCost();
-    const charge = await checkAndDeductCredits(user.id, cost);
+    const charge = await checkAndDeductCredits(user.id, cost, 'expand_node_ai');
     if (!charge.ok) {
       return NextResponse.json(
         {
@@ -49,15 +66,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const isCoreExpand = nodeType === 'core';
     const geminiKey = process.env.GEMINI_API_KEY;
     if (!geminiKey) {
       // Fallback mock if no API key
       return NextResponse.json({
-        children: [
-          { label: `Key Insight: ${nodeLabel.slice(0, 25)}`, subtitle: 'AI-generated deep analysis', icon: 'auto_awesome', iconColor: 'text-purple-500' },
-          { label: `Best Practice for ${nodeLabel.slice(0, 20)}`, subtitle: 'Recommended approach', icon: 'psychology', iconColor: 'text-emerald-500' },
-          { label: `Common Pitfall in ${nodeLabel.slice(0, 20)}`, subtitle: 'What to avoid', icon: 'warning', iconColor: 'text-orange-500' },
-        ],
+        children: isCoreExpand
+          ? [
+              {
+                label: `Key Pillar: ${nodeLabel.slice(0, 18)}`,
+                icon: 'auto_awesome',
+                iconColor: 'text-purple-500',
+                leaves: [
+                  { label: 'Core principle' },
+                  { label: 'Real example' },
+                ],
+              },
+              {
+                label: `Strategy for ${nodeLabel.slice(0, 16)}`,
+                icon: 'psychology',
+                iconColor: 'text-emerald-500',
+                leaves: [
+                  { label: 'Execution step' },
+                  { label: 'Success signal' },
+                ],
+              },
+              {
+                label: `Risk in ${nodeLabel.slice(0, 20)}`,
+                icon: 'warning',
+                iconColor: 'text-orange-500',
+                leaves: [
+                  { label: 'Common mistake' },
+                  { label: 'Mitigation' },
+                ],
+              },
+            ]
+          : [
+              { label: `Key Insight: ${nodeLabel.slice(0, 25)}`, icon: 'auto_awesome', iconColor: 'text-purple-500' },
+              { label: `Best Practice for ${nodeLabel.slice(0, 20)}`, icon: 'psychology', iconColor: 'text-emerald-500' },
+              { label: `Common Pitfall in ${nodeLabel.slice(0, 20)}`, icon: 'warning', iconColor: 'text-orange-500' },
+            ],
       });
     }
 
@@ -74,15 +122,30 @@ export async function POST(request: NextRequest) {
       ? `\n\nIMPORTANT: This node already has the following child nodes: ${existingChildren.map((c: string) => `"${c}"`).join(', ')}. You MUST generate 3 NEW, DIFFERENT child nodes that do NOT repeat or overlap with these existing ones. Explore completely new angles, perspectives, or sub-aspects.`
       : '';
 
-    const systemPrompt = `You are an expert mind map expander. Given a topic node from a mind map, generate exactly 3 child nodes that drill deeper into the topic.
+    const systemPrompt = `You are an expert mind map expander. Given a topic node from a mind map, generate a focused expansion that drills deeper into the topic.
 
 ${contextHint}${userQuestion}${existingChildrenHint}
 
-Generate 3 child insights that are:
+${isCoreExpand
+  ? `This is a CORE-NODE expansion.
+Generate exactly 3 NEW sub-topics.
+For EACH sub-topic, also generate exactly 2 starter leaf nodes beneath it.
+
+Sub-topics should be:
+- Distinct major angles of the topic
+- Specific and useful, not generic fillers
+- Concise labels (3-6 words max)
+- Do not generate subtitles. Keep the nodes keyword-focused and compact.
+
+Starter leaf nodes should be:
+- Concrete supporting points, examples, sub-aspects, or actions
+- Concise labels (2-5 words max)
+- Do not generate subtitles for leaf nodes either.`
+  : `Generate exactly 3 child insights that are:
 - Specific and actionable (not vague)
 - Each covers a DIFFERENT angle or aspect
 - Labels are concise (3-6 words max)
-- Subtitles add brief context (max 10 words)
+- Do not generate subtitles. Keep the nodes keyword-focused and compact.`}
 
 For each child, also choose:
 - icon: a relevant Google Material Symbol name (e.g., "lightbulb", "trending_up", "psychology", "security", "analytics", "code", "groups", "science", "build", "engineering")
@@ -111,11 +174,20 @@ IMPORTANT: Match the language of the input. If the topic is in Portuguese, respo
                 type: 'OBJECT',
                 properties: {
                   label: { type: 'STRING' },
-                  subtitle: { type: 'STRING' },
                   icon: { type: 'STRING' },
                   iconColor: { type: 'STRING' },
+                  leaves: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        label: { type: 'STRING' },
+                      },
+                      required: ['label'],
+                    },
+                  },
                 },
-                required: ['label', 'subtitle', 'icon', 'iconColor'],
+                required: ['label', 'icon', 'iconColor'],
               },
             },
           },
@@ -163,6 +235,23 @@ IMPORTANT: Match the language of the input. If the topic is in Portuguese, respo
       }
 
       const parsed = JSON.parse(text);
+      if (Array.isArray(parsed?.children)) {
+        parsed.children = parsed.children.map((child: Record<string, unknown>) => {
+          const normalizedChild: Record<string, unknown> = {
+            label: child.label,
+            icon: child.icon,
+            iconColor: child.iconColor,
+          };
+
+          if (Array.isArray(child.leaves)) {
+            normalizedChild.leaves = child.leaves.map((leaf: Record<string, unknown>) => ({
+              label: leaf.label,
+            }));
+          }
+
+          return normalizedChild;
+        });
+      }
       return NextResponse.json(parsed);
     }
 

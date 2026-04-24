@@ -72,6 +72,27 @@ export interface CreditCheckError {
   creditsAvailable?: number;
 }
 
+async function recordCreditTransaction(params: {
+  userId: string;
+  amount: number;
+  balanceAfter: number;
+  reason: string;
+  metadata?: Record<string, unknown>;
+}) {
+  const supabaseAdmin = createAdminClient();
+  const { error } = await supabaseAdmin.from('credit_transactions').insert({
+    user_id: params.userId,
+    amount: params.amount,
+    balance_after: params.balanceAfter,
+    reason: params.reason,
+    metadata: params.metadata ?? {},
+  });
+
+  if (error) {
+    console.error('Failed to record credit transaction:', error);
+  }
+}
+
 /**
  * Check if the user has enough credits and deduct them.
  * Returns a discriminated union so the caller can branch easily.
@@ -90,45 +111,88 @@ export interface CreditCheckError {
  */
 export async function checkAndDeductCredits(
   userId: string,
-  creditsRequired: number
+  creditsRequired: number,
+  reason = 'credit_deduction',
+  metadata?: Record<string, unknown>
 ): Promise<CreditCheckResult | CreditCheckError> {
   const supabaseAdmin = createAdminClient();
+  const { data, error } = await supabaseAdmin.rpc('deduct_credits_if_available', {
+    p_user_id: userId,
+    p_credits: creditsRequired,
+  });
 
-  // 1. Fetch current credits
-  const { data: profile, error: profileError } = await supabaseAdmin
-    .from('profiles')
-    .select('credits')
-    .eq('id', userId)
-    .single();
-
-  if (profileError || !profile) {
-    return { ok: false, status: 404, error: 'User profile not found' };
-  }
-
-  const available = profile.credits || 0;
-
-  // 2. Check sufficiency
-  if (available < creditsRequired) {
-    return {
-      ok: false,
-      status: 402,
-      error: 'Insufficient credits',
-      creditsRequired,
-      creditsAvailable: available,
-    };
-  }
-
-  // 3. Deduct
-  const newBalance = available - creditsRequired;
-  const { error: deductError } = await supabaseAdmin
-    .from('profiles')
-    .update({ credits: newBalance })
-    .eq('id', userId);
-
-  if (deductError) {
-    console.error('Failed to deduct credits:', deductError);
+  if (error) {
+    console.error('Failed to deduct credits via RPC:', error);
     return { ok: false, status: 500, error: 'Credit deduction failed' };
   }
 
-  return { ok: true, creditsDeducted: creditsRequired, creditsRemaining: newBalance };
+  const result = Array.isArray(data) ? data[0] : data;
+  if (!result) {
+    return { ok: false, status: 500, error: 'Credit deduction failed' };
+  }
+
+  if (!result.ok) {
+    if (result.error === 'User profile not found') {
+      return { ok: false, status: 404, error: result.error };
+    }
+
+    return {
+      ok: false,
+      status: 402,
+      error: result.error || 'Insufficient credits',
+      creditsRequired,
+      creditsAvailable: typeof result.credits_remaining === 'number' ? result.credits_remaining : 0,
+    };
+  }
+
+  const creditsRemaining = typeof result.credits_remaining === 'number' ? result.credits_remaining : 0;
+
+  await recordCreditTransaction({
+    userId,
+    amount: -creditsRequired,
+    balanceAfter: creditsRemaining,
+    reason,
+    metadata,
+  });
+
+  return {
+    ok: true,
+    creditsDeducted: creditsRequired,
+    creditsRemaining,
+  };
+}
+
+export async function addCreditsToUser(
+  userId: string,
+  creditsToAdd: number,
+  reason: string,
+  metadata?: Record<string, unknown>
+): Promise<{ ok: true; creditsRemaining: number } | { ok: false; error: string }> {
+  const supabaseAdmin = createAdminClient();
+  const { data, error } = await supabaseAdmin.rpc('add_credits_to_profile', {
+    p_user_id: userId,
+    p_credits: creditsToAdd,
+  });
+
+  if (error) {
+    console.error('Failed to add credits via RPC:', error);
+    return { ok: false, error: 'Credit update failed' };
+  }
+
+  const result = Array.isArray(data) ? data[0] : data;
+  const creditsRemaining = typeof result?.credits_remaining === 'number' ? result.credits_remaining : null;
+
+  if (creditsRemaining === null) {
+    return { ok: false, error: 'Credit update failed' };
+  }
+
+  await recordCreditTransaction({
+    userId,
+    amount: creditsToAdd,
+    balanceAfter: creditsRemaining,
+    reason,
+    metadata,
+  });
+
+  return { ok: true, creditsRemaining };
 }

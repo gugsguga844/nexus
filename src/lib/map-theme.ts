@@ -13,6 +13,8 @@
 
 export type FontFamily = 'sans' | 'serif' | 'creative' | 'mono';
 export type EdgeRouting = 'bezier' | 'smoothstep' | 'straight';
+export type LayoutDirection = 'radial' | 'right' | 'down';
+export type NodeShape = 'rounded' | 'square' | 'underline';
 
 export interface MapTheme {
   id: string;                // preset ID or 'custom'
@@ -35,6 +37,7 @@ export interface MapTheme {
   edgeWidth: number;         // 1 | 2 | 3
   edgeStyle: 'solid' | 'dashed';
   edgeRouting: EdgeRouting;  // path shape: bezier, smoothstep, or straight
+  layoutDirection: LayoutDirection;
 
   // ── Branch coloring ──
   colorfulBranches: boolean;
@@ -43,6 +46,7 @@ export interface MapTheme {
   // ── Display options ──
   showNodeIcons: boolean;
   filledNodes: boolean;      // whether nodes get a tinted fill (uses branchColor or nodeBorder)
+  nodeShape: NodeShape;
 
   // ── Typography ──
   fontFamily: FontFamily;
@@ -157,10 +161,12 @@ const MINIMAL: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: false,
   branchPalette: DEFAULT_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: false,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -179,10 +185,12 @@ const COLORFUL: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: true,
   branchPalette: DEFAULT_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: false,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -201,10 +209,12 @@ const DARK_MODE: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: true,
   branchPalette: DARK_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: false,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -223,10 +233,12 @@ const PASTEL: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: true,
   branchPalette: PASTEL_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: true,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -245,10 +257,12 @@ const HIGH_CONTRAST: MapTheme = {
   edgeWidth: 3,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: false,
   branchPalette: DEFAULT_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: false,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -267,10 +281,12 @@ const OCEAN: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: true,
   branchPalette: OCEAN_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: false,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -289,10 +305,12 @@ const SUNSET: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: true,
   branchPalette: SUNSET_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: true,
+  nodeShape: 'rounded',
   fontFamily: 'sans',
 };
 
@@ -311,10 +329,12 @@ const ACADEMIC: MapTheme = {
   edgeWidth: 2,
   edgeStyle: 'solid',
   edgeRouting: 'bezier',
+  layoutDirection: 'radial',
   colorfulBranches: false,
   branchPalette: ACADEMIC_BRANCH_PALETTE,
   showNodeIcons: false,
   filledNodes: false,
+  nodeShape: 'rounded',
   fontFamily: 'serif',
 };
 
@@ -378,9 +398,11 @@ export function deserializeTheme(raw: unknown): MapTheme {
       ...(typeof obj.edgeWidth === 'number' ? { edgeWidth: obj.edgeWidth } : {}),
       ...(typeof obj.edgeStyle === 'string' ? { edgeStyle: obj.edgeStyle as 'solid' | 'dashed' } : {}),
       ...(typeof obj.edgeRouting === 'string' ? { edgeRouting: obj.edgeRouting as EdgeRouting } : {}),
+      ...(typeof obj.layoutDirection === 'string' ? { layoutDirection: obj.layoutDirection as LayoutDirection } : {}),
       ...(typeof obj.colorfulBranches === 'boolean' ? { colorfulBranches: obj.colorfulBranches } : {}),
       ...(typeof obj.showNodeIcons === 'boolean' ? { showNodeIcons: obj.showNodeIcons } : {}),
       ...(typeof obj.filledNodes === 'boolean' ? { filledNodes: obj.filledNodes } : {}),
+      ...(typeof obj.nodeShape === 'string' ? { nodeShape: obj.nodeShape as NodeShape } : {}),
       ...(Array.isArray(obj.branchPalette) ? { branchPalette: obj.branchPalette as string[] } : {}),
       ...(typeof obj.nodeFill === 'string' ? { nodeFill: obj.nodeFill } : {}),
       ...(typeof obj.nodeBorder === 'string' ? { nodeBorder: obj.nodeBorder } : {}),

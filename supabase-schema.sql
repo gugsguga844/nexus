@@ -11,8 +11,20 @@ create table if not exists public.profiles (
   email text,
   avatar_url text,
   credits integer not null default 5,
+  identity_verified boolean default false,
+  verification_bonus_claimed boolean default false,
+  cpf text,
   created_at timestamptz not null default now()
 );
+
+alter table public.profiles
+  add column if not exists identity_verified boolean default false;
+
+alter table public.profiles
+  add column if not exists verification_bonus_claimed boolean default false;
+
+alter table public.profiles
+  add column if not exists cpf text;
 
 -- 2. Nexus documents (mind maps)
 create table if not exists public.nexus (
@@ -20,9 +32,12 @@ create table if not exists public.nexus (
   user_id uuid references auth.users(id) on delete cascade not null,
   title text not null,
   duration text,
+  page_count integer,
   source text default 'Uploaded',
   summary text default '',
+  detailed_insights jsonb not null default '[]'::jsonb,
   action_items text[] default '{}',
+  action_items_data jsonb not null default '[]'::jsonb,
   transcript text default '',
   react_flow_data jsonb default '{"nodes":[],"edges":[]}',
   thumbnail_url text,
@@ -30,9 +45,42 @@ create table if not exists public.nexus (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.support_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  type text not null check (type in ('support', 'suggestion')),
+  category text not null,
+  subject text not null,
+  message text not null,
+  status text not null default 'open' check (status in ('open', 'reviewing', 'resolved', 'closed')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.support_request_attachments (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.support_requests(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  file_name text not null,
+  file_size bigint not null,
+  content_type text not null,
+  storage_path text not null unique,
+  created_at timestamptz not null default now()
+);
+
+alter table public.nexus
+  add column if not exists page_count integer;
+
+alter table public.nexus
+  add column if not exists detailed_insights jsonb not null default '[]'::jsonb;
+
+alter table public.nexus
+  add column if not exists action_items_data jsonb not null default '[]'::jsonb;
+
 -- 3. Enable Row Level Security
 alter table public.profiles enable row level security;
 alter table public.nexus enable row level security;
+alter table public.support_requests enable row level security;
+alter table public.support_request_attachments enable row level security;
 
 -- 4. RLS Policies — Profiles
 create policy "Users can view own profile"
@@ -64,6 +112,28 @@ create policy "Users can delete own nexus"
   on public.nexus for delete
   using (auth.uid() = user_id);
 
+create policy "Users can view own support requests"
+  on public.support_requests for select
+  to authenticated
+  using (auth.uid() is not null and auth.uid() = user_id);
+
+create policy "Users can insert own support requests"
+  on public.support_requests for insert
+  to authenticated
+  with check (auth.uid() is not null and auth.uid() = user_id);
+
+create policy "Users can view own support attachments"
+  on public.support_request_attachments for select
+  to authenticated
+  using (auth.uid() is not null and auth.uid() = user_id);
+
+create policy "Users can insert own support attachments"
+  on public.support_request_attachments for insert
+  to authenticated
+  with check (auth.uid() is not null and auth.uid() = user_id);
+
 -- 6. Index for fast listing by user
 create index if not exists idx_nexus_user_id on public.nexus(user_id);
 create index if not exists idx_nexus_created_at on public.nexus(created_at desc);
+create index if not exists idx_support_requests_user_id_created_at on public.support_requests(user_id, created_at desc);
+create index if not exists idx_support_request_attachments_request_id on public.support_request_attachments(request_id, created_at asc);

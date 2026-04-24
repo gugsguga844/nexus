@@ -1,30 +1,60 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { generateInsightsWithGemini, getDemoResponse } from '@/lib/gemini-engine';
 import { checkAndDeductCredits, calculatePdfCost } from '@/lib/credits';
+import { createServerSupabase } from '@/lib/supabase-server';
+import { checkRateLimit } from '@/lib/rate-limit';
+import type { OutputLanguage } from '@/lib/output-language';
+
+const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
 /**
  * POST /api/generate/pdf
  *
  * Accepts multipart/form-data with:
  *   - file: The PDF file
- *   - userId: The user's ID
- *
  * 1. Extracts text from the PDF via pdf-parse
  * 2. Sends extracted text to Gemini to generate mind map
  * 3. Returns structured JSON (title, summary, actionItems, reactFlowData)
  */
 export async function POST(request: NextRequest) {
   try {
+    const supabase = await createServerSupabase();
+    const {
+      data: { user },
+      error: userError,
+    } = await supabase.auth.getUser();
+
+    if (userError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const rateLimit = checkRateLimit({
+      key: `generate-pdf:${user.id}`,
+      limit: 10,
+      windowMs: 10 * 60 * 1000,
+    });
+    if (!rateLimit.ok) {
+      return NextResponse.json({ error: 'Too many PDF requests. Please wait a moment and try again.' }, { status: 429 });
+    }
+
     const formData = await request.formData();
     const file = formData.get('file') as File | null;
-    const userId = formData.get('userId') as string | null;
+    const rawOutputLanguage = formData.get('outputLanguage');
+    const outputLanguage: OutputLanguage =
+      typeof rawOutputLanguage === 'string' && ['auto', 'en', 'pt', 'es', 'fr', 'de'].includes(rawOutputLanguage)
+        ? rawOutputLanguage as OutputLanguage
+        : 'auto';
 
-    if (!file || !userId) {
-      return NextResponse.json({ error: 'Missing file or userId' }, { status: 400 });
+    if (!file) {
+      return NextResponse.json({ error: 'Missing file' }, { status: 400 });
     }
 
     if (file.type !== 'application/pdf') {
       return NextResponse.json({ error: 'File must be a PDF' }, { status: 400 });
+    }
+
+    if (file.size > MAX_PDF_BYTES) {
+      return NextResponse.json({ error: 'PDF file is too large. Maximum size is 20 MB.' }, { status: 413 });
     }
 
     // --- Extract text from PDF ---
@@ -61,7 +91,10 @@ export async function POST(request: NextRequest) {
     const creditsRequired = calculatePdfCost(pdfPageCount, wordCount);
 
     // --- Credit check & deduction ---
-    const creditResult = await checkAndDeductCredits(userId, creditsRequired);
+    const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_pdf', {
+      pageCount: pdfPageCount,
+      wordCount,
+    });
     if (!creditResult.ok) {
       return NextResponse.json(
         { error: creditResult.error, creditsRequired: creditResult.creditsRequired, creditsAvailable: creditResult.creditsAvailable },
@@ -77,13 +110,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(getDemoResponse(title, extractedText));
     }
 
-    const insights = await generateInsightsWithGemini(extractedText, title, geminiKey);
+    const insights = await generateInsightsWithGemini(extractedText, title, geminiKey, { outputLanguage });
     return NextResponse.json({
       title: insights.title,
       duration: '00:00',
+      pageCount: pdfPageCount,
       transcript: extractedText,
       summary: insights.summary,
+      detailedInsights: insights.detailedInsights,
       actionItems: insights.actionItems,
+      actionItemsData: insights.actionItemsData,
       reactFlowData: insights.reactFlowData,
     });
   } catch (error) {
