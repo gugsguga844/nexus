@@ -82,12 +82,12 @@ export default function DashboardHeader({
               className={`flex items-center justify-center rounded-lg h-9 px-4 text-sm font-bold transition-all gap-2 ${isSaving
                 ? 'bg-orange-50 text-slate-400 cursor-not-allowed border border-orange-100'
                 : hasUnsavedChanges
-                  ? 'bg-orange-500 text-white hover:bg-orange-600 shadow-md shadow-orange-200/50 animate-pulse'
+                  ? 'bg-orange-500 text-white hover:bg-orange-600 shadow-md shadow-orange-200/50'
                   : 'bg-white text-slate-700 hover:bg-[#fff7ef] border border-orange-100 shadow-sm'
                 }`}
             >
               <span className="material-symbols-outlined text-[18px]">
-                {isSaving ? 'sync' : 'save'}
+                {isSaving ? 'sync' : hasUnsavedChanges ? 'save' : 'check_circle'}
               </span>
               <span>{isSaving ? t('dashboard.saving') : hasUnsavedChanges ? t('dashboard.saveMap') : t('dashboard.saved')}</span>
             </button>

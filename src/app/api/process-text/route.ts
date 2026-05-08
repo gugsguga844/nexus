@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { GeminiGenerationError, generateInsightsWithGemini, getDemoResponse } from '@/lib/gemini-engine';
-import { addCreditsToUser, checkAndDeductCredits, calculatePromptCost } from '@/lib/credits';
+import { GeminiGenerationError, getDemoResponse } from '@/lib/gemini-engine';
+import { generateInsightsWithSelectedModel } from '@/lib/selected-map-engine';
+import { addCreditsToUser, applyModelCreditSurcharge, checkAndDeductCredits, calculatePromptCost } from '@/lib/credits';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { parseGeminiMapModelPreference } from '@/lib/gemini-models';
+import { canUseGeminiModelPreference } from '@/lib/experimental-access';
 import type { OutputLanguage } from '@/lib/output-language';
 
 export async function POST(request: NextRequest) {
@@ -36,14 +39,21 @@ export async function POST(request: NextRequest) {
     const outputLanguage: OutputLanguage = ['auto', 'en', 'pt', 'es', 'fr', 'de'].includes(body?.outputLanguage)
       ? body.outputLanguage
       : 'auto';
+    const modelPreference = parseGeminiMapModelPreference(body?.modelPreference);
+
+    if (!canUseGeminiModelPreference(user.email, modelPreference)) {
+      return NextResponse.json({ error: 'This Gemini model is not available for your account.' }, { status: 403 });
+    }
 
     if (!text) {
       return NextResponse.json({ error: 'Missing text' }, { status: 400 });
     }
 
     // --- Credit check & deduction ---
-    creditsRequired = calculatePromptCost();
-    const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_prompt');
+    creditsRequired = applyModelCreditSurcharge(calculatePromptCost(), modelPreference);
+    const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_prompt', {
+      modelPreference,
+    });
     if (!creditResult.ok) {
       return NextResponse.json(
         { error: creditResult.error, creditsRequired: creditResult.creditsRequired, creditsAvailable: creditResult.creditsAvailable },
@@ -52,17 +62,26 @@ export async function POST(request: NextRequest) {
     }
     deductedCredits = true;
 
-    const geminiKey = process.env.GEMINI_API_KEY;
     const title = text.split(/\n|\r/)[0]?.slice(0, 60) || 'Text Prompt';
 
-    if (!geminiKey) {
-      return NextResponse.json(getDemoResponse(title, text));
-    }
-
-    const insights = await generateInsightsWithGemini(text, title, geminiKey, {
+    const insights = await generateInsightsWithSelectedModel(text, title, {
       outputLanguage,
       sourceType: 'prompt',
+      modelPreference,
+      telemetry: {
+        userId: user.id,
+        sourceType: 'prompt',
+        route: '/api/process-text',
+        metadata: {
+          textLength: text.length,
+          wordCount: text.split(/\s+/).filter(Boolean).length,
+        },
+      },
     });
+
+    if (!insights) {
+      return NextResponse.json(getDemoResponse(title, text));
+    }
     return NextResponse.json({
       title: insights.title,
       duration: '00:00',
@@ -100,6 +119,15 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           {
             error: 'The AI returned an incomplete response this time. Your credit was refunded. Please try again.',
+          },
+          { status: 502 }
+        );
+      }
+
+      if (error.code === 'quality_floor') {
+        return NextResponse.json(
+          {
+            error: 'The AI generated a map that was too shallow for this prompt. Your credit was refunded. Please try again or choose a stronger model.',
           },
           { status: 502 }
         );

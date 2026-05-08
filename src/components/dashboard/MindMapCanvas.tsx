@@ -16,6 +16,7 @@ import {
   Panel,
   ReactFlowProvider,
   useReactFlow,
+  useOnSelectionChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { nodeTypes } from './CustomNodes';
@@ -23,8 +24,9 @@ import NodeToolbarMenu from './NodeToolbarMenu';
 import StylePanel from './StylePanel';
 import { getLayoutedElements } from '@/lib/dagre-layout';
 import { useMapTheme } from '@/lib/display-settings-context';
-import { applyBranchColors } from '@/lib/gemini-engine';
+import { applyBranchColors } from '@/lib/mind-map-generation';
 import { type MapTheme, buildEdgeStyle, EDGE_ROUTING_TO_RF_TYPE, FONT_STACKS } from '@/lib/map-theme';
+import { useTranslation } from '@/lib/i18n';
 
 export interface MindMapCanvasHandle {
   getNodesAndEdges: () => { nodes: Node[]; edges: Edge[]; theme: MapTheme };
@@ -117,6 +119,7 @@ function animateNodePositions(
 
 const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
   function MindMapCanvasInner({ initialNodes, initialEdges, onDirty, stylePanelOpen, onToggleStylePanel }, ref) {
+    const { t } = useTranslation();
     const { theme, colorfulBranches } = useMapTheme();
     const themeRef = useRef(theme);
     useEffect(() => { themeRef.current = theme; }, [theme]);
@@ -130,6 +133,7 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
     const [nodes, setNodes, handleNodesChange] = useNodesState(initialNodes);
     const [edges, setEdges, handleEdgesChange] = useEdgesState(enhancedInitialEdges);
     const [contextMenu, setContextMenu] = useState<ContextMenu | null>(null);
+    const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
     const [askAI, setAskAI] = useState<{
       nodeId: string;
       value: string;
@@ -147,8 +151,14 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
     const edgesRef = useRef(edges);
     const reactFlowWrapper = useRef<HTMLDivElement>(null);
     const layoutTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const { fitView, getNode, getNodes, getEdges } = useReactFlow();
+    const { fitView, getNode, getNodes, getEdges, screenToFlowPosition } = useReactFlow();
     onDirtyRef.current = onDirty;
+
+    useOnSelectionChange({
+      onChange: ({ nodes: selectedNodes }) => {
+        setSelectedNodeIds(selectedNodes.map((node) => node.id));
+      },
+    });
 
     const notify = useCallback(
       (payload: { message: string; actionLabel?: string; actionHref?: string }) => {
@@ -661,6 +671,139 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
       onDirtyRef.current?.();
     }, [setNodes]);
 
+    const getCanvasDropPosition = useCallback(() => {
+      const bounds = reactFlowWrapper.current?.getBoundingClientRect();
+      if (!bounds) return { x: 120, y: 120 };
+      return screenToFlowPosition({
+        x: bounds.left + bounds.width / 2,
+        y: bounds.top + bounds.height / 2,
+      });
+    }, [screenToFlowPosition]);
+
+    const addStickyNote = useCallback(() => {
+      const id = `sticky-${Date.now()}`;
+      const position = getCanvasDropPosition();
+      const newNode: Node = {
+        id,
+        type: 'sticky',
+        position: { x: position.x - 110, y: position.y - 70 },
+        data: {
+          bodyHtml: '',
+          color: '#fff3a3',
+          fontSize: 'md',
+          textAlign: 'left',
+          width: 240,
+          height: 200,
+        },
+      };
+      setNodes((nds) => [...nds, newNode]);
+      onDirtyRef.current?.();
+    }, [getCanvasDropPosition, setNodes]);
+
+    const selectedNodes = useMemo(
+      () => nodes.filter((node) => selectedNodeIds.includes(node.id)),
+      [nodes, selectedNodeIds]
+    );
+
+    const addFrameAroundSelection = useCallback(() => {
+      const frameId = `frame-${Date.now()}`;
+      const selected = getNodes().filter((node) => selectedNodeIds.includes(node.id) && node.type !== 'frame');
+
+      if (selected.length < 2) {
+        const position = getCanvasDropPosition();
+        setNodes((nds) => [
+          ...nds,
+          {
+            id: frameId,
+            type: 'frame',
+            position: { x: position.x - 260, y: position.y - 160 },
+            data: { label: t('dashboard.frames.defaultLabel'), width: 520, height: 320 },
+            zIndex: -10,
+          },
+        ]);
+        onDirtyRef.current?.();
+        return;
+      }
+
+      const padding = 90;
+      const boxes = selected.map((node) => ({
+        x: node.position.x,
+        y: node.position.y,
+        width: node.measured?.width ?? node.width ?? 180,
+        height: node.measured?.height ?? node.height ?? 80,
+      }));
+      const minX = Math.min(...boxes.map((box) => box.x)) - padding;
+      const minY = Math.min(...boxes.map((box) => box.y)) - padding;
+      const maxX = Math.max(...boxes.map((box) => box.x + box.width)) + padding;
+      const maxY = Math.max(...boxes.map((box) => box.y + box.height)) + padding;
+
+      setNodes((nds) => [
+        {
+          id: frameId,
+          type: 'frame',
+          position: { x: minX, y: minY },
+          data: {
+            label: t('dashboard.frames.defaultLabel'),
+            width: Math.max(360, maxX - minX),
+            height: Math.max(220, maxY - minY),
+          },
+          zIndex: -10,
+        },
+        ...nds,
+      ]);
+      onDirtyRef.current?.();
+    }, [getCanvasDropPosition, getNodes, selectedNodeIds, setNodes, t]);
+
+    const duplicateSelection = useCallback(() => {
+      const selectedIds = new Set(selectedNodeIds);
+      const currentNodes = getNodes();
+      const currentEdges = getEdges();
+      const duplicatedNodes = currentNodes
+        .filter((node) => selectedIds.has(node.id) && node.type !== 'core')
+        .map((node) => ({
+          ...node,
+          id: `${node.id}-copy-${Date.now()}`,
+          selected: true,
+          position: { x: node.position.x + 48, y: node.position.y + 48 },
+          data: { ...node.data },
+        }));
+
+      if (!duplicatedNodes.length) return;
+
+      const idMap = new Map(
+        currentNodes
+          .filter((node) => selectedIds.has(node.id) && node.type !== 'core')
+          .map((node, index) => [node.id, duplicatedNodes[index].id])
+      );
+
+      const duplicatedEdges = currentEdges
+        .filter((edge) => idMap.has(edge.source) && idMap.has(edge.target))
+        .map((edge) => ({
+          ...edge,
+          id: `${edge.id}-copy-${Date.now()}`,
+          source: idMap.get(edge.source) || edge.source,
+          target: idMap.get(edge.target) || edge.target,
+          selected: false,
+        }));
+
+      setNodes((nds) => [
+        ...nds.map((node) => ({ ...node, selected: false })),
+        ...duplicatedNodes,
+      ]);
+      setEdges((eds) => [...eds, ...duplicatedEdges]);
+      onDirtyRef.current?.();
+    }, [getEdges, getNodes, selectedNodeIds, setEdges, setNodes]);
+
+    const deleteSelection = useCallback(() => {
+      const selectedIds = new Set(selectedNodeIds);
+      selectedIds.delete(nodes.find((node) => node.type === 'core')?.id ?? '');
+      if (!selectedIds.size) return;
+      setNodes((nds) => nds.filter((node) => !selectedIds.has(node.id)));
+      setEdges((eds) => eds.filter((edge) => !selectedIds.has(edge.source) && !selectedIds.has(edge.target)));
+      setSelectedNodeIds([]);
+      onDirtyRef.current?.();
+    }, [nodes, selectedNodeIds, setEdges, setNodes]);
+
     // Layout button for manual trigger
     const handleManualLayout = useCallback(() => {
       runAutoLayout(nodes, edges, true);
@@ -693,6 +836,8 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
           defaultViewport={{ x: 0, y: 0, zoom: 0.85 }}
           proOptions={{ hideAttribution: true }}
           deleteKeyCode={['Backspace', 'Delete']}
+          selectionOnDrag
+          panOnDrag={[1, 2]}
           connectionLineStyle={connectionLineStyle}
           defaultEdgeOptions={{
             type: edgeType,
@@ -717,8 +862,58 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
             zoomable
           />
 
+          {selectedNodes.length > 1 && (
+            <Panel position="top-center" className="!mt-4">
+              <div className="flex items-center gap-2 rounded-2xl border border-orange-100 bg-white/95 px-3 py-2 shadow-[0_18px_42px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+                <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
+                  {t('dashboard.bulk.selected', { count: selectedNodes.length })}
+                </span>
+                <button
+                  type="button"
+                  onClick={duplicateSelection}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                >
+                  <span className="material-symbols-outlined text-[16px]">content_copy</span>
+                  {t('dashboard.bulk.duplicate')}
+                </button>
+                <button
+                  type="button"
+                  onClick={addFrameAroundSelection}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-950"
+                >
+                  <span className="material-symbols-outlined text-[16px]">select</span>
+                  {t('dashboard.bulk.frame')}
+                </button>
+                <button
+                  type="button"
+                  onClick={deleteSelection}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                >
+                  <span className="material-symbols-outlined text-[16px]">delete</span>
+                  {t('dashboard.bulk.delete')}
+                </button>
+              </div>
+            </Panel>
+          )}
+
           {/* Bottom-right buttons */}
           <Panel position="bottom-right" className="!mb-2 !mr-2 flex gap-2">
+            <button
+              onClick={addStickyNote}
+              className="flex items-center gap-2 bg-white/90 backdrop-blur-md shadow-xl border border-slate-200/60 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-white hover:text-primary hover:border-primary/30 hover:shadow-2xl transition-all duration-300"
+              title={t('dashboard.stickyNote.addTitle')}
+            >
+              <span className="material-symbols-outlined text-primary text-[20px]">sticky_note_2</span>
+              {t('dashboard.stickyNote.button')}
+            </button>
+            <button
+              onClick={addFrameAroundSelection}
+              className="flex items-center gap-2 bg-white/90 backdrop-blur-md shadow-xl border border-slate-200/60 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-white hover:text-primary hover:border-primary/30 hover:shadow-2xl transition-all duration-300"
+              title={t('dashboard.frames.addTitle')}
+            >
+              <span className="material-symbols-outlined text-primary text-[20px]">select</span>
+              {t('dashboard.frames.button')}
+            </button>
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -729,29 +924,30 @@ const MindMapCanvasInner = forwardRef<MindMapCanvasHandle, MindMapCanvasProps>(
                   ? 'border-primary/40 text-primary bg-primary/5 shadow-primary/10'
                   : 'border-slate-200/60 text-slate-600 hover:bg-white hover:text-primary hover:border-primary/30 hover:shadow-2xl'
               }`}
-              title="Style settings"
+              title={t('dashboard.styleSettings')}
             >
               <span className="material-symbols-outlined text-primary text-[20px]">palette</span>
-              Style
+              {t('dashboard.style')}
             </button>
 
             <button
               onClick={handleManualLayout}
               className="flex items-center gap-2 bg-white/90 backdrop-blur-md shadow-xl border border-slate-200/60 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-white hover:text-primary hover:border-primary/30 hover:shadow-2xl transition-all duration-300"
-              title="Auto-arrange nodes"
+              title={t('dashboard.autoLayoutTitle')}
             >
               <span className="material-symbols-outlined text-primary text-[20px]">account_tree</span>
-              Auto Layout
+              {t('dashboard.autoLayout')}
             </button>
             <button
               onClick={addNewNode}
               className="flex items-center gap-2 bg-white/90 backdrop-blur-md shadow-xl border border-slate-200/60 rounded-2xl px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-white hover:text-primary hover:border-primary/30 hover:shadow-2xl transition-all duration-300"
-              title="Add a new node"
+              title={t('dashboard.addNodeTitle')}
             >
               <span className="material-symbols-outlined text-primary text-[20px]">add_circle</span>
-              Add Node
+              {t('dashboard.addNode')}
             </button>
           </Panel>
+
         </ReactFlow>
 
         {/* Style Panel — inside ReactFlowProvider for direct state access */}

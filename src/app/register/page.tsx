@@ -4,9 +4,11 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { useTranslation } from '@/lib/i18n';
 
 export default function RegisterPage() {
-  const { signUpWithEmail } = useAuth();
+  const { signUpWithEmail, signInWithOAuth } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [fullName, setFullName] = useState('');
@@ -16,7 +18,9 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [rememberSession, setRememberSession] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const redirectParam = searchParams.get('redirect');
@@ -27,23 +31,34 @@ export default function RegisterPage() {
     setError(null);
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('auth.register.errors.passwordMismatch'));
       return;
     }
     if (!acceptTerms) {
-      setError('You must accept the Terms & Conditions and Privacy Policy');
+      setError(t('auth.register.errors.terms'));
       return;
     }
 
     setLoading(true);
     try {
-      await signUpWithEmail(fullName, email, password);
+      await signUpWithEmail(fullName, email, password, { rememberSession });
       router.push(redirectTo);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to create account';
+      const message = err instanceof Error ? err.message : t('auth.register.errors.create');
       setError(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOAuth = async (provider: 'google' | 'github') => {
+    setError(null);
+    setOauthLoading(provider);
+    try {
+      await signInWithOAuth(provider, { nextPath: redirectTo, rememberSession });
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.login.errors.oauth'));
+      setOauthLoading(null);
     }
   };
 
@@ -61,12 +76,12 @@ export default function RegisterPage() {
               </div>
               <div className="flex flex-col">
                 <h1 className="text-4xl font-bold tracking-tight text-slate-900">NexusMap</h1>
-                <p className="text-sm text-primary font-bold uppercase tracking-[0.2em]">AI Mind Mapping</p>
+                <p className="text-sm text-primary font-bold uppercase tracking-[0.2em]">{t('brand.tagline')}</p>
               </div>
             </div>
             <div className="space-y-8">
               <h2 className="text-3xl font-bold text-slate-900 leading-tight">
-                Start visualizing your thoughts in seconds.
+                {t('auth.register.sideTitle')}
               </h2>
               <ul className="space-y-6">
                 <li className="flex items-start gap-4">
@@ -74,9 +89,9 @@ export default function RegisterPage() {
                     <span className="material-symbols-outlined text-primary text-xl">auto_awesome</span>
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">Instant AI Generation</p>
+                    <p className="font-bold text-slate-900">{t('auth.register.benefits.instantTitle')}</p>
                     <p className="text-slate-500 text-sm">
-                      Convert any audio or text input into structured mind maps instantly.
+                      {t('auth.register.benefits.instantDescription')}
                     </p>
                   </div>
                 </li>
@@ -85,9 +100,9 @@ export default function RegisterPage() {
                     <span className="material-symbols-outlined text-primary text-xl">groups</span>
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">Real-time Collaboration</p>
+                    <p className="font-bold text-slate-900">{t('auth.register.benefits.workflowTitle')}</p>
                     <p className="text-slate-500 text-sm">
-                      Work together with your team on shared workspaces and live canvases.
+                      {t('auth.register.benefits.workflowDescription')}
                     </p>
                   </div>
                 </li>
@@ -96,9 +111,9 @@ export default function RegisterPage() {
                     <span className="material-symbols-outlined text-primary text-xl">cloud_sync</span>
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900">Cross-Platform Sync</p>
+                    <p className="font-bold text-slate-900">{t('auth.register.benefits.syncTitle')}</p>
                     <p className="text-slate-500 text-sm">
-                      Access your knowledge base from any device with automatic cloud syncing.
+                      {t('auth.register.benefits.syncDescription')}
                     </p>
                   </div>
                 </li>
@@ -118,12 +133,12 @@ export default function RegisterPage() {
                     +1k
                   </div>
                 </div>
-                <p className="text-sm font-medium text-slate-600">Join over 1,000+ creators and thinkers.</p>
+                <p className="text-sm font-medium text-slate-600">{t('auth.register.trusted')}</p>
               </div>
             </div>
           </div>
           <div className="absolute bottom-8 left-12 flex items-center gap-2 text-slate-400 text-xs">
-            <span>© 2024 NexusMap AI. All rights reserved.</span>
+            <span>{t('auth.footerCopyright')}</span>
           </div>
         </div>
 
@@ -135,14 +150,14 @@ export default function RegisterPage() {
               </div>
               <div className="text-center">
                 <h1 className="text-2xl font-bold text-slate-900">NexusMap</h1>
-                <p className="text-[10px] text-primary font-bold uppercase tracking-widest">AI Mind Mapping</p>
+                <p className="text-[10px] text-primary font-bold uppercase tracking-widest">{t('brand.tagline')}</p>
               </div>
             </div>
 
             <div className="bg-white p-8 lg:p-10 rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50">
               <div className="text-center mb-8">
-                <h3 className="text-2xl font-bold text-slate-900 tracking-tight">Create Account</h3>
-                <p className="text-slate-500 mt-2">Get started with your free 14-day trial</p>
+                <h3 className="text-2xl font-bold text-slate-900 tracking-tight">{t('auth.register.title')}</h3>
+                <p className="text-slate-500 mt-2">{t('auth.register.subtitle')}</p>
               </div>
 
               {error && (
@@ -154,7 +169,7 @@ export default function RegisterPage() {
               <form className="space-y-4" onSubmit={handleSubmit}>
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5" htmlFor="full-name">
-                    Full Name
+                    {t('auth.fullNameLabel')}
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">
@@ -174,7 +189,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5" htmlFor="email">
-                    Email Address
+                    {t('auth.emailLabel')}
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">
@@ -194,7 +209,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5" htmlFor="password">
-                    Password
+                    {t('auth.passwordLabel')}
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">
@@ -212,7 +227,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-xl">
@@ -224,7 +239,7 @@ export default function RegisterPage() {
 
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-1.5" htmlFor="confirm-password">
-                    Confirm Password
+                    {t('auth.confirmPasswordLabel')}
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">
@@ -242,7 +257,7 @@ export default function RegisterPage() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((v) => !v)}
-                      aria-label={showConfirmPassword ? 'Hide password confirmation' : 'Show password confirmation'}
+                      aria-label={showConfirmPassword ? t('auth.hidePasswordConfirmation') : t('auth.showPasswordConfirmation')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                     >
                       <span className="material-symbols-outlined text-xl">
@@ -266,12 +281,26 @@ export default function RegisterPage() {
                   </div>
                   <div className="ml-3 text-sm">
                     <label className="text-slate-600" htmlFor="terms">
-                      I agree to the{' '}
-                      <span className="text-primary font-bold hover:underline cursor-pointer">Terms &amp; Conditions</span>{' '}
-                      and{' '}
-                      <span className="text-primary font-bold hover:underline cursor-pointer">Privacy Policy</span>
+                      {t('auth.register.termsPrefix')}{' '}
+                      <span className="text-primary font-bold hover:underline cursor-pointer">{t('auth.register.terms')}</span>{' '}
+                      {t('auth.register.termsAnd')}{' '}
+                      <span className="text-primary font-bold hover:underline cursor-pointer">{t('auth.register.privacy')}</span>
                     </label>
                   </div>
+                </div>
+
+                <div className="flex items-center pt-1">
+                  <input
+                    id="remember-session"
+                    name="remember-session"
+                    type="checkbox"
+                    checked={rememberSession}
+                    onChange={(e) => setRememberSession(e.target.checked)}
+                    className="h-4 w-4 text-primary focus:ring-primary border-slate-300 rounded"
+                  />
+                  <label className="ml-2 block text-sm text-slate-600" htmlFor="remember-session">
+                    {t('auth.keepLoggedInDevice')}
+                  </label>
                 </div>
 
                 <button
@@ -279,7 +308,7 @@ export default function RegisterPage() {
                   disabled={loading}
                   className="w-full bg-primary hover:bg-blue-600 disabled:opacity-60 disabled:cursor-not-allowed text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2 mt-4"
                 >
-                  <span>{loading ? 'Creating Account...' : 'Create My Account'}</span>
+                  <span>{loading ? t('auth.register.creating') : t('auth.register.submit')}</span>
                   <span className="material-symbols-outlined text-[18px]">person_add</span>
                 </button>
               </form>
@@ -289,15 +318,16 @@ export default function RegisterPage() {
                   <div className="w-full border-t border-slate-200" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-4 bg-white text-slate-400 font-medium">Or sign up with</span>
+                  <span className="px-4 bg-white text-slate-400 font-medium">{t('auth.register.orSignUpWith')}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <button
                   type="button"
-                  disabled
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-400 cursor-not-allowed bg-slate-50"
+                  disabled={oauthLoading !== null}
+                  onClick={() => handleOAuth('google')}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 bg-white transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {/* Google icon */} 
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -318,26 +348,27 @@ export default function RegisterPage() {
                       fill="#EA4335"
                     />
                   </svg>
-                  <span>Google</span>
+                  <span>{oauthLoading === 'google' ? t('auth.connecting') : 'Google'}</span>
                 </button>
                 <button
                   type="button"
-                  disabled
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-400 cursor-not-allowed bg-slate-50"
+                  disabled={oauthLoading !== null}
+                  onClick={() => handleOAuth('github')}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 bg-white transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {/* GitHub icon */}
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.17 6.839 9.49.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.604-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.577.688.48C19.137 20.167 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
                   </svg>
-                  <span>GitHub</span>
+                  <span>{oauthLoading === 'github' ? t('auth.connecting') : 'GitHub'}</span>
                 </button>
               </div>
             </div>
 
             <p className="text-center text-slate-500 text-sm">
-              Already have an account?{' '}
+              {t('auth.register.hasAccount')}{' '}
               <Link href="/login" className="text-primary font-bold hover:underline">
-                Sign in here
+                {t('auth.register.signIn')}
               </Link>
             </p>
           </div>
@@ -346,4 +377,3 @@ export default function RegisterPage() {
     </div>
   );
 }
-

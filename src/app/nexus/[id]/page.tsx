@@ -12,6 +12,47 @@ import InsightsPanel from '@/components/dashboard/InsightsPanel';
 import type { NexusDocument } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 
+const AUTO_SAVE_DELAY_MS = 12000;
+
+type CanvasData = ReturnType<MindMapCanvasHandle['getNodesAndEdges']>;
+
+function sanitizeNodeData(data: unknown) {
+  if (!data || typeof data !== 'object') return data;
+  const persisted = { ...(data as Record<string, unknown>) };
+  delete persisted.aiLoading;
+  delete persisted.__anim;
+  return persisted;
+}
+
+function getPersistableMapData(canvasData: CanvasData) {
+  return {
+    nodes: canvasData.nodes.map((node) => ({
+      id: node.id,
+      type: node.type,
+      position: node.position,
+      data: sanitizeNodeData(node.data),
+      hidden: node.hidden ?? false,
+      zIndex: node.zIndex,
+    })),
+    edges: canvasData.edges.map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      sourceHandle: edge.sourceHandle,
+      targetHandle: edge.targetHandle,
+      type: edge.type,
+      animated: edge.animated ?? false,
+      style: edge.style,
+      hidden: edge.hidden ?? false,
+    })),
+    _theme: canvasData.theme,
+  };
+}
+
+function getMapSnapshot(canvasData: CanvasData) {
+  return JSON.stringify(getPersistableMapData(canvasData));
+}
+
 export default function NexusDashboard() {
   const params = useParams();
   const nexusId = params.id as string;
@@ -29,6 +70,9 @@ export default function NexusDashboard() {
   const [isSaving, setIsSaving] = useState(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSavingRef = useRef(false);
+  const lastSavedSnapshotRef = useRef<string | null>(null);
+  const pendingSnapshotRef = useRef<string | null>(null);
+  const saveAgainAfterCurrentRef = useRef(false);
 
   useEffect(() => {
     if (authLoading) return;
@@ -54,37 +98,90 @@ export default function NexusDashboard() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!nexus?.id) return;
+
+    const timer = setTimeout(() => {
+      const canvasData = canvasRef.current?.getNodesAndEdges();
+      if (!canvasData) return;
+
+      const snapshot = getMapSnapshot(canvasData);
+      lastSavedSnapshotRef.current = snapshot;
+      pendingSnapshotRef.current = snapshot;
+      setHasUnsavedChanges(false);
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [nexus?.id]);
+
   // Save: reads current state from canvas ref
-  const saveMap = useCallback(async () => {
-    if (!user || !nexusId || isSavingRef.current) return;
+  const saveMap = useCallback(async (options?: { manual?: boolean }) => {
+    if (options?.manual && autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+
+    if (!user || !nexusId) return;
+
+    if (isSavingRef.current) {
+      saveAgainAfterCurrentRef.current = true;
+      return;
+    }
+
     const canvasData = canvasRef.current?.getNodesAndEdges();
     if (!canvasData) return;
+
+    const snapshot = getMapSnapshot(canvasData);
+    if (snapshot === lastSavedSnapshotRef.current) {
+      pendingSnapshotRef.current = snapshot;
+      setHasUnsavedChanges(false);
+      return;
+    }
 
     isSavingRef.current = true;
     setIsSaving(true);
     try {
-      await updateNexusReactFlowData(user.id, nexusId, {
-        nodes: canvasData.nodes,
-        edges: canvasData.edges,
-        _theme: canvasData.theme,
-      });
+      const payload = getPersistableMapData(canvasData);
+      await updateNexusReactFlowData(user.id, nexusId, payload);
+      lastSavedSnapshotRef.current = snapshot;
+      pendingSnapshotRef.current = snapshot;
       setHasUnsavedChanges(false);
     } catch (err) {
       console.error('Failed to save map:', err);
     } finally {
       isSavingRef.current = false;
       setIsSaving(false);
+
+      if (saveAgainAfterCurrentRef.current) {
+        saveAgainAfterCurrentRef.current = false;
+        autoSaveTimerRef.current = setTimeout(() => {
+          saveMap();
+        }, AUTO_SAVE_DELAY_MS);
+      }
     }
   }, [user, nexusId]);
 
   // Called when canvas detects a meaningful change
   const handleDirty = useCallback(() => {
+    const canvasData = canvasRef.current?.getNodesAndEdges();
+    if (!canvasData) return;
+
+    const snapshot = getMapSnapshot(canvasData);
+    if (snapshot === lastSavedSnapshotRef.current) {
+      pendingSnapshotRef.current = snapshot;
+      setHasUnsavedChanges(false);
+      return;
+    }
+
+    if (snapshot === pendingSnapshotRef.current && autoSaveTimerRef.current) return;
+
+    pendingSnapshotRef.current = snapshot;
     setHasUnsavedChanges(true);
-    // Debounced auto-save: 5s after last meaningful edit
+    // Debounced auto-save: keep the editor calm while users are actively arranging nodes.
     if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
     autoSaveTimerRef.current = setTimeout(() => {
       saveMap();
-    }, 5000);
+    }, AUTO_SAVE_DELAY_MS);
   }, [saveMap]);
 
   // Export handler
@@ -136,7 +233,7 @@ export default function NexusDashboard() {
       <DashboardHeader
         title={title}
         onToggleInsights={() => setInsightsOpen(!insightsOpen)}
-        onSave={saveMap}
+        onSave={() => saveMap({ manual: true })}
         onExport={handleExport}
         isSaving={isSaving}
         hasUnsavedChanges={hasUnsavedChanges}

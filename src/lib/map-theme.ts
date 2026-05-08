@@ -47,6 +47,7 @@ export interface MapTheme {
   showNodeIcons: boolean;
   filledNodes: boolean;      // whether nodes get a tinted fill (uses branchColor or nodeBorder)
   nodeShape: NodeShape;
+  showLeafDots: boolean;     // small branch-colored dot before leaf labels
 
   // ── Typography ──
   fontFamily: FontFamily;
@@ -167,6 +168,7 @@ const MINIMAL: MapTheme = {
   showNodeIcons: false,
   filledNodes: false,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -191,6 +193,7 @@ const COLORFUL: MapTheme = {
   showNodeIcons: false,
   filledNodes: false,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -215,6 +218,7 @@ const DARK_MODE: MapTheme = {
   showNodeIcons: false,
   filledNodes: false,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -239,6 +243,7 @@ const PASTEL: MapTheme = {
   showNodeIcons: false,
   filledNodes: true,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -263,6 +268,7 @@ const HIGH_CONTRAST: MapTheme = {
   showNodeIcons: false,
   filledNodes: false,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -287,6 +293,7 @@ const OCEAN: MapTheme = {
   showNodeIcons: false,
   filledNodes: false,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -311,6 +318,7 @@ const SUNSET: MapTheme = {
   showNodeIcons: false,
   filledNodes: true,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'sans',
 };
 
@@ -335,6 +343,7 @@ const ACADEMIC: MapTheme = {
   showNodeIcons: false,
   filledNodes: false,
   nodeShape: 'rounded',
+  showLeafDots: true,
   fontFamily: 'serif',
 };
 
@@ -403,6 +412,7 @@ export function deserializeTheme(raw: unknown): MapTheme {
       ...(typeof obj.showNodeIcons === 'boolean' ? { showNodeIcons: obj.showNodeIcons } : {}),
       ...(typeof obj.filledNodes === 'boolean' ? { filledNodes: obj.filledNodes } : {}),
       ...(typeof obj.nodeShape === 'string' ? { nodeShape: obj.nodeShape as NodeShape } : {}),
+      ...(typeof obj.showLeafDots === 'boolean' ? { showLeafDots: obj.showLeafDots } : {}),
       ...(Array.isArray(obj.branchPalette) ? { branchPalette: obj.branchPalette as string[] } : {}),
       ...(typeof obj.nodeFill === 'string' ? { nodeFill: obj.nodeFill } : {}),
       ...(typeof obj.nodeBorder === 'string' ? { nodeBorder: obj.nodeBorder } : {}),

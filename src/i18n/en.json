@@ -35,6 +35,204 @@
     "discard": "Discard",
     "redirecting": "Redirecting..."
   },
+  "auth": {
+    "footerCopyright": "© 2026 NexusMap. All rights reserved.",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "confirmPasswordLabel": "Confirm password",
+    "fullNameLabel": "Full name",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "showPasswordConfirmation": "Show password confirmation",
+    "hidePasswordConfirmation": "Hide password confirmation",
+    "keepLoggedIn": "Keep me logged in",
+    "keepLoggedInDevice": "Keep me logged in on this device",
+    "orContinueWith": "Or continue with",
+    "connecting": "Connecting...",
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Log in to your account to continue",
+      "sideTitle": "Turn scattered ideas into visual knowledge.",
+      "sideDescription": "Use NexusMap to generate structured mind maps from prompts, PDFs, lectures, meetings, videos, and web pages.",
+      "trusted": "Built for students, creators, and product teams",
+      "forgotPassword": "Forgot password?",
+      "signingIn": "Signing in...",
+      "submit": "Sign in to workspace",
+      "resetSuccess": "Your password was updated successfully. Sign in with the new one whenever you need to.",
+      "sessionExpired": "Your session expired due to inactivity. Please sign in again.",
+      "authError": "We could not complete the authentication flow. Please try again.",
+      "noAccount": "Don't have an account?",
+      "signUp": "Sign up for free",
+      "errors": {
+        "signIn": "Unable to sign in.",
+        "oauth": "Unable to continue with this provider."
+      }
+    },
+    "register": {
+      "title": "Create account",
+      "subtitle": "Start with free credits to test the product",
+      "sideTitle": "Start visualizing your thoughts in seconds.",
+      "trusted": "Join creators and thinkers building better maps.",
+      "termsPrefix": "I agree to the",
+      "terms": "Terms & Conditions",
+      "termsAnd": "and",
+      "privacy": "Privacy Policy",
+      "creating": "Creating account...",
+      "submit": "Create my account",
+      "orSignUpWith": "Or sign up with",
+      "hasAccount": "Already have an account?",
+      "signIn": "Sign in here",
+      "benefits": {
+        "instantTitle": "Instant generation",
+        "instantDescription": "Convert text, audio, PDFs, videos, and web pages into structured mind maps.",
+        "workflowTitle": "Complete visual workflow",
+        "workflowDescription": "Explore the map, expand nodes, adjust styles, and turn content into action.",
+        "syncTitle": "Always-saved workspace",
+        "syncDescription": "Access your recent maps, insights, and transcripts directly from your library."
+      },
+      "errors": {
+        "passwordMismatch": "Passwords do not match.",
+        "terms": "You must accept the Terms and Privacy Policy.",
+        "create": "Unable to create account."
+      }
+    }
+  },
+  "landing": {
+    "header": {
+      "tagline": "Maps for deep work",
+      "product": "Product",
+      "workflows": "Workflows",
+      "pricing": "Pricing",
+      "login": "Log in",
+      "start": "Start mapping"
+    },
+    "hero": {
+      "badge": "Product-led mind mapping for complex work",
+      "titleLine1": "Stop taking notes.",
+      "titleLine2": "See the big picture.",
+      "description": "Turn prompts, PDFs, recordings, videos, and web pages into editable mind maps you can explore, expand, and export in minutes.",
+      "pillInputs": "Prompt, file, video, or page",
+      "pillCanvas": "Editable canvas and insights"
+    },
+    "input": {
+      "tabs": {
+        "prompt": "Prompt",
+        "files": "Upload",
+        "web": "Web"
+      },
+      "hints": {
+        "prompt": "Start from a topic, notes, or a rough idea.",
+        "files": "Drop a PDF or audio file and let NexusMap structure it.",
+        "web": "Paste a YouTube link, article, doc, or public page."
+      },
+      "promptPlaceholder": "Outline a lecture, summarize a meeting, or explain a strategy. NexusMap organizes the structure.",
+      "promptNote": "From rough notes to a map, summary, and action items.",
+      "dropTitle": "Drop a PDF or audio file",
+      "dropDescription": "We'll prepare it for mapping the moment you continue.",
+      "webPlaceholder": "https://example.com/article-or-video",
+      "webNote": "Extract the content, then navigate the topic as a map.",
+      "generate": "Generate map"
+    },
+    "trust": "Trusted by thinkers, students, and product teams.",
+    "features": {
+      "label": "Show, don't tell",
+      "title": "Real workflows, packaged like a premium product.",
+      "description": "The product should do the selling. Maps, insights, action items, and transcripts show exactly why NexusMap matters.",
+      "workflow": {
+        "label": "Complete workflow",
+        "title": "From content to map.",
+        "description": "Paste a link, upload a file, or write a topic. NexusMap turns it into a visual structure you can navigate.",
+        "coreNode": "Core map",
+        "panels": {
+          "summary": "Insights",
+          "actions": "Actions",
+          "transcript": "Transcript"
+        }
+      },
+      "expand": {
+        "label": "AI exploration",
+        "title": "Expand any idea.",
+        "description": "Use contextual actions to deepen nodes, ask questions, and add details when you need them.",
+        "menuLabel": "Context menu",
+        "previewLabel": "Preview",
+        "items": {
+          "expand": "AI Expand",
+          "ask": "Ask AI",
+          "subtitle": "Generate detail",
+          "style": "Apply style"
+        }
+      },
+      "styling": {
+        "label": "Styling",
+        "title": "Beautifully yours.",
+        "description": "Apply themes, branch colors, shapes, and typography that fit your map.",
+        "sunset": "Sunset theme map",
+        "panel": "Style panel"
+      }
+    },
+    "pricing": {
+      "label": "Pricing",
+      "title": "Simple credit packs for repeat use.",
+      "description": "No bloated plans. Buy credits, generate maps when you need them, and keep editing without friction.",
+      "mostPopular": "Most popular",
+      "oneTime": "one-time",
+      "buy": "Buy {name}",
+      "starter": {
+        "name": "Starter",
+        "description": "A fast way to turn scattered inputs into structured maps.",
+        "features": {
+          "credits": "50 credits included",
+          "editing": "Unlimited editing",
+          "exports": "Standard exports"
+        }
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "For creators and teams turning content into repeatable workflows.",
+        "features": {
+          "credits": "215 credits included",
+          "expand": "AI node expansion",
+          "exports": "High-res PDF and SVG exports",
+          "research": "Built for repeated research sessions"
+        }
+      }
+    },
+    "cta": {
+      "badge": "Product-first thinking, not generic AI chrome",
+      "title": "Make the product the pitch.",
+      "description": "Start with a prompt, file, or link and show people the workflow they actually want to use.",
+      "button": "Get started free"
+    },
+    "authWall": {
+      "title": "Your map is ready to unlock.",
+      "description": "Create your account to continue into the workspace and keep this input ready for mapping.",
+      "savedInput": "Saved input:",
+      "freeCredits": "You will get 15 free credits to start.",
+      "claim": "Claim 15 free credits",
+      "hasAccount": "Already have an account?",
+      "signIn": "Sign in here.",
+      "benefits": {
+        "maps": "AI maps",
+        "setup": "Fast setup",
+        "export": "Export ready"
+      },
+      "dismiss": "Dismiss for now"
+    },
+    "footer": {
+      "tagline": "See the big picture, faster.",
+      "description": "Built for students, operators, and product teams who need structure from messy input without losing speed.",
+      "product": "Product",
+      "demo": "Demo",
+      "features": "Features",
+      "pricing": "Pricing",
+      "company": "Company",
+      "login": "Log in",
+      "createAccount": "Create account",
+      "contact": "Contact",
+      "copyright": "© 2026 NexusMap. Product-led thinking for complex ideas.",
+      "flow": "Prompt. Upload. Explore. Export."
+    }
+  },
   "workspace": {
     "title": "Workspace",
     "searchPlaceholder": "Search mind maps...",
@@ -67,6 +265,8 @@
     "dropFilesDescription": "Supports `mp3`, `wav`, `m4a`, and `pdf` files.",
     "youtubePlaceholder": "https://www.youtube.com/watch?v=...",
     "youtubeHelp": "Use this when the source already exists on YouTube.",
+    "webPlaceholder": "Paste a YouTube URL or public web page...",
+    "webHelp": "Use YouTube links, articles, docs, blogs, or public pages.",
     "libraryLabel": "Library",
     "libraryTitle": "Recent conversions",
     "libraryDescription": "A simple dashboard view of your latest maps.",
@@ -80,6 +280,7 @@
       "audio": "Audio",
       "document": "Document",
       "prompt": "Prompt",
+      "web": "Web",
       "nexus": "Nexus",
       "page": "page",
       "pages": "pages",
@@ -87,14 +288,30 @@
     },
     "actions": {
       "open": "Open",
-      "remove": "Remove"
+      "remove": "Remove",
+      "loadMore": "Load more"
     },
     "errors": {
       "unsupportedFile": "Unsupported file type. Please upload an audio file (.mp3, .wav, .m4a) or a PDF document.",
       "processFile": "Failed to process file",
       "processPrompt": "Failed to process prompt",
       "invalidYoutube": "Please paste a valid YouTube URL (e.g., https://www.youtube.com/watch?v=...).",
-      "processYoutube": "Failed to process YouTube video"
+      "processYoutube": "Failed to process YouTube video",
+      "invalidWebUrl": "Please paste a valid public URL starting with http:// or https://.",
+      "processWeb": "Failed to process web page",
+      "webUnreadable": "We could not extract enough readable text from this page. It may require login, block bots, or render content with JavaScript.",
+      "aiBusy": "Our AI provider is under heavy demand right now. Your credit was refunded. Please try again in a moment.",
+      "aiIncomplete": "The AI returned an incomplete response this time. Your credit was refunded. Please try again.",
+      "aiTooShallow": "The AI generated a map that was too shallow for this request. Your credit was refunded. Try again or choose a stronger model.",
+      "modelUnavailable": "This AI model is not available for your account yet.",
+      "rateLimited": "Too many requests in a short time. Please wait a moment and try again.",
+      "unauthorized": "Your session expired. Please sign in again to continue.",
+      "transcriptUnavailable": "We could not find captions for this video. Try another video or upload a file instead.",
+      "noClearSpeech": "We could not detect clear speech in this audio. Please upload a file with audible voice.",
+      "pdfTooLarge": "This PDF is too large. The current limit is 20 MB.",
+      "audioTooLarge": "This audio file is too large. The current limit is 100 MB.",
+      "emptyPdf": "We could not extract text from this PDF. It may be a scanned image.",
+      "readPdf": "We could not read this PDF. It may be corrupted, password-protected, or image-only."
     },
     "progress": {
       "sendingToAi": "Sending to AI...",
@@ -102,6 +319,8 @@
       "buildingStructure": "Building structure...",
       "almostDone": "Almost done...",
       "extractingSubtitles": "Extracting subtitles...",
+      "readingWebPage": "Reading web page...",
+      "longRunningHint": "Higher-quality models can take a little longer. We are working on your map.",
       "complete": "{progress}% complete"
     },
     "loadingWorkspace": "Loading workspace...",
@@ -167,6 +386,7 @@
       "generate_from_pdf": "Created from PDF",
       "generate_from_audio": "Created from audio",
       "generate_from_youtube": "Created from YouTube",
+      "generate_from_web": "Created from web page",
       "ask_node_ai": "Ask AI on node",
       "ask_nexus_ai": "Ask AI in insights",
       "ask_nexus_ai_refund": "Ask AI refund",
@@ -280,7 +500,28 @@
     "saveMap": "Save Map",
     "saving": "Saving...",
     "saved": "Saved",
+    "style": "Style",
+    "styleSettings": "Style settings",
+    "autoLayout": "Auto Layout",
+    "autoLayoutTitle": "Auto-arrange nodes",
     "addNode": "Add Node",
+    "addNodeTitle": "Add a new node",
+    "stickyNote": {
+      "button": "Note",
+      "addTitle": "Add a sticky note",
+      "defaultBody": "Write an idea, reminder, or question."
+    },
+    "frames": {
+      "button": "Frame",
+      "addTitle": "Create a frame to group ideas",
+      "defaultLabel": "Group"
+    },
+    "bulk": {
+      "selected": "{count} selected",
+      "duplicate": "Duplicate",
+      "frame": "Create frame",
+      "delete": "Delete"
+    },
     "backToWorkspace": "Back to Workspace",
     "generating": {
       "png": "Generating PNG...",
@@ -397,7 +638,8 @@
       "nodeShape": "Node Shape",
       "resetNodeStyle": "Reset to theme defaults",
       "selectNode": "Select a node",
-      "branchScopeNote": "Applies to this node and all its descendants."
+      "branchScopeNote": "Applies to this node and all its descendants.",
+      "connectionColorScope": "This changes connections only. To color a branch and its nodes, use the Branch tab."
     },
     "options": {
       "bg": {
@@ -453,7 +695,8 @@
       "display": {
         "showIcons": "Show Icons",
         "colorfulBranches": "Colorful Branches",
-        "filledNodes": "Filled Nodes"
+        "filledNodes": "Filled Nodes",
+        "leafDots": "Detail markers"
       }
     }
   },
@@ -465,6 +708,8 @@
     "generateSubtitle": "Generate Subtitle",
     "addChild": "Add Child",
     "addSibling": "Add Sibling",
+    "sourceAnchor": "Add source",
+    "sourceAnchorPrompt": "Paste an optional source reference for this node, such as [03:42], page 12, or a URL:",
     "deleteNode": "Delete Node",
     "notifications": {
       "insufficientCredits": "Not enough credits! This action costs 1 credit. Please upgrade your plan.",

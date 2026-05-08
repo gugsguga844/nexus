@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { YoutubeTranscript } from 'youtube-transcript';
-import { generateInsightsWithGemini, getDemoResponse } from '@/lib/gemini-engine';
-import { checkAndDeductCredits, calculateYouTubeCost } from '@/lib/credits';
+import { getDemoResponse } from '@/lib/gemini-engine';
+import { generateInsightsWithSelectedModel } from '@/lib/selected-map-engine';
+import { applyModelCreditSurcharge, checkAndDeductCredits, calculateYouTubeCost } from '@/lib/credits';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { groupTimedTranscript } from '@/lib/transcript-timestamps';
+import { parseGeminiMapModelPreference } from '@/lib/gemini-models';
+import { canUseGeminiModelPreference } from '@/lib/experimental-access';
 import type { OutputLanguage } from '@/lib/output-language';
 
 /**
@@ -43,6 +46,11 @@ export async function POST(request: NextRequest) {
     const outputLanguage: OutputLanguage = ['auto', 'en', 'pt', 'es', 'fr', 'de'].includes(body?.outputLanguage)
       ? body.outputLanguage
       : 'auto';
+    const modelPreference = parseGeminiMapModelPreference(body?.modelPreference);
+
+    if (!canUseGeminiModelPreference(user.email, modelPreference)) {
+      return NextResponse.json({ error: 'This Gemini model is not available for your account.' }, { status: 403 });
+    }
 
     if (!url) {
       return NextResponse.json({ error: 'Missing URL' }, { status: 400 });
@@ -71,12 +79,13 @@ export async function POST(request: NextRequest) {
 
     // --- Dynamic credit cost based on transcript word count ---
     const wordCount = transcript.split(/\s+/).filter(Boolean).length;
-    const creditsRequired = calculateYouTubeCost(wordCount);
+    const creditsRequired = applyModelCreditSurcharge(calculateYouTubeCost(wordCount), modelPreference);
 
     // --- Credit check & deduction ---
     const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_youtube', {
       videoId,
       wordCount,
+      modelPreference,
     });
     if (!creditResult.ok) {
       return NextResponse.json(
@@ -85,15 +94,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // --- Generate mind map with Gemini ---
-    const geminiKey = process.env.GEMINI_API_KEY;
+    // --- Generate mind map with the selected AI profile ---
     const title = videoTitle || `YouTube: ${videoId}`;
 
-    if (!geminiKey) {
+    const insights = await generateInsightsWithSelectedModel(transcript, title, {
+      outputLanguage,
+      modelPreference,
+      telemetry: {
+        userId: user.id,
+        sourceType: 'youtube',
+        route: '/api/generate/youtube',
+        metadata: {
+          videoId,
+          wordCount,
+        },
+      },
+    });
+
+    if (!insights) {
       return NextResponse.json(getDemoResponse(title, transcript));
     }
-
-    const insights = await generateInsightsWithGemini(transcript, title, geminiKey, { outputLanguage });
     return NextResponse.json({
       title: insights.title,
       duration: '00:00',

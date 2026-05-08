@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { createNexus, deleteNexus, getUserNexusList } from '@/lib/database';
+import { createNexus, deleteNexus, getUserNexusCount, getUserNexusList } from '@/lib/database';
 import type { NexusDocument } from '@/types';
 import InsufficientCreditsModal from '@/components/InsufficientCreditsModal';
 import OnboardingVerificationModal from '@/components/OnboardingVerificationModal';
@@ -14,7 +14,10 @@ import {
   defaultOutputLanguageForLocale,
   type OutputLanguage,
 } from '@/lib/output-language';
+import type { GeminiMapModelPreference } from '@/lib/gemini-models';
+import { canUseExperimentalGeminiModels } from '@/lib/experimental-access';
 import OutputLanguageMenu from '@/components/workspace/OutputLanguageMenu';
+import ExperimentalModelMenu from '@/components/workspace/ExperimentalModelMenu';
 
 function onboardingDismissedKey(userId: string) {
   return `nexusmap:onboarding_dismissed:${userId}`;
@@ -45,7 +48,30 @@ const sourceStyles: Record<string, { badge: string; icon: string; gradient: stri
     icon: 'account_tree',
     gradient: 'from-slate-200 to-slate-100',
   },
+  web: {
+    badge: 'bg-cyan-50 text-cyan-700 border-cyan-100',
+    icon: 'language',
+    gradient: 'from-cyan-200 to-sky-100',
+  },
 };
+
+const NEXUS_PAGE_SIZE = 6;
+
+function progressStatusKey(progress: number) {
+  if (progress < 30) return 'workspace.progress.sendingToAi';
+  if (progress < 70) return 'workspace.progress.generatingMindMap';
+  if (progress < 95) return 'workspace.progress.buildingStructure';
+  return 'workspace.progress.almostDone';
+}
+
+function isYouTubeUrl(value: string) {
+  try {
+    const parsed = new URL(value);
+    return /(^|\.)youtube\.com$/i.test(parsed.hostname) || /^youtu\.be$/i.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
 
 export default function WorkspaceLibrary() {
   const { user, identityVerified, credits } = useAuth();
@@ -56,7 +82,9 @@ export default function WorkspaceLibrary() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [nexusList, setNexusList] = useState<NexusDocument[]>([]);
+  const [nexusTotal, setNexusTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState(0);
   const [processError, setProcessError] = useState<string | null>(null);
@@ -68,10 +96,83 @@ export default function WorkspaceLibrary() {
   const [creditModal, setCreditModal] = useState<{ open: boolean; creditsRequired?: number; creditsAvailable?: number }>({ open: false });
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [outputLanguage, setOutputLanguage] = useState<OutputLanguage>(() => defaultOutputLanguageForLocale(locale));
+  const [modelPreference, setModelPreference] = useState<GeminiMapModelPreference>('auto');
+  const canUseExperimentalModels = canUseExperimentalGeminiModels(user?.email);
 
   useEffect(() => {
     setOutputLanguage(defaultOutputLanguageForLocale(locale));
   }, [locale]);
+
+  useEffect(() => {
+    if (!processing) return;
+
+    const interval = window.setInterval(() => {
+      setProgress((current) => {
+        if (current >= 96) return current;
+
+        const increment = current < 55 ? 1.5 : current < 82 ? 0.8 : 0.35;
+        return Math.min(96, current + increment);
+      });
+    }, 900);
+
+    return () => window.clearInterval(interval);
+  }, [processing]);
+
+  const localizeProcessError = useCallback(
+    (message: string | null | undefined, fallbackKey: string) => {
+      const normalized = (message || '').toLowerCase();
+
+      if (!normalized) return t(fallbackKey);
+      if (normalized.includes('heavy demand') || normalized.includes('under heavy demand') || normalized.includes('provider_busy')) {
+        return t('workspace.errors.aiBusy');
+      }
+      if (normalized.includes('incomplete response') || normalized.includes('invalid_json') || normalized.includes('truncated')) {
+        return t('workspace.errors.aiIncomplete');
+      }
+      if (normalized.includes('too shallow') || normalized.includes('quality_floor')) {
+        return t('workspace.errors.aiTooShallow');
+      }
+      if (normalized.includes('not available for your account')) {
+        return t('workspace.errors.modelUnavailable');
+      }
+      if (normalized.includes('too many')) {
+        return t('workspace.errors.rateLimited');
+      }
+      if (normalized.includes('unauthorized')) {
+        return t('workspace.errors.unauthorized');
+      }
+      if (normalized.includes('transcript not available')) {
+        return t('workspace.errors.transcriptUnavailable');
+      }
+      if (normalized.includes('no clear speech')) {
+        return t('workspace.errors.noClearSpeech');
+      }
+      if (normalized.includes('pdf file is too large')) {
+        return t('workspace.errors.pdfTooLarge');
+      }
+      if (normalized.includes('audio file is too large')) {
+        return t('workspace.errors.audioTooLarge');
+      }
+      if (normalized.includes('no text could be extracted')) {
+        return t('workspace.errors.emptyPdf');
+      }
+      if (normalized.includes('failed to read pdf')) {
+        return t('workspace.errors.readPdf');
+      }
+      if (normalized.includes('extract enough readable text') || normalized.includes('requires login') || normalized.includes('block bots')) {
+        return t('workspace.errors.webUnreadable');
+      }
+      if (normalized.includes('valid public web page url') || normalized.includes('web page url')) {
+        return t('workspace.errors.invalidWebUrl');
+      }
+      if (normalized.includes('web page processing failed')) {
+        return t('workspace.errors.processWeb');
+      }
+
+      return message || t(fallbackKey);
+    },
+    [t]
+  );
 
   useEffect(() => {
     if (!user) return;
@@ -118,6 +219,7 @@ export default function WorkspaceLibrary() {
           apiUrl = '/api/process';
         }
         formData.append('outputLanguage', outputLanguage);
+        formData.append('modelPreference', modelPreference);
 
         const response = await fetch(apiUrl, {
           method: 'POST',
@@ -160,12 +262,12 @@ export default function WorkspaceLibrary() {
         setProgress(100);
         window.location.href = `/nexus/${nexusId}`;
       } catch (err) {
-        setProcessError(err instanceof Error ? err.message : t('workspace.errors.processFile'));
+        setProcessError(localizeProcessError(err instanceof Error ? err.message : null, 'workspace.errors.processFile'));
         setProgress(0);
         setProcessing(false);
       }
     },
-    [outputLanguage, processing, t, user]
+    [localizeProcessError, modelPreference, outputLanguage, processing, t, user]
   );
 
   const handleDrop = useCallback((e: React.DragEvent) => {
@@ -199,7 +301,7 @@ export default function WorkspaceLibrary() {
       const response = await fetch('/api/process-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, outputLanguage }),
+        body: JSON.stringify({ text, outputLanguage, modelPreference }),
       });
 
       setProgress(70);
@@ -234,22 +336,31 @@ export default function WorkspaceLibrary() {
       setProgress(100);
       window.location.href = `/nexus/${nexusId}`;
     } catch (err) {
-      setProcessError(err instanceof Error ? err.message : t('workspace.errors.processPrompt'));
+      setProcessError(localizeProcessError(err instanceof Error ? err.message : null, 'workspace.errors.processPrompt'));
       setProgress(0);
       setProcessing(false);
     }
-  }, [outputLanguage, processing, promptText, t, user]);
+  }, [localizeProcessError, modelPreference, outputLanguage, processing, promptText, t, user]);
 
   const handleProcessUrl = useCallback(async () => {
     if (!user || processing) return;
     const u = urlText.trim();
     if (!u) return;
 
-    const isYouTube = /(?:youtube\.com|youtu\.be)/.test(u);
-    if (!isYouTube) {
-      setProcessError(t('workspace.errors.invalidYoutube'));
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(u);
+    } catch {
+      setProcessError(t('workspace.errors.invalidWebUrl'));
       return;
     }
+
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      setProcessError(t('workspace.errors.invalidWebUrl'));
+      return;
+    }
+
+    const isYouTube = isYouTubeUrl(u);
 
     setProcessing(true);
     setProgress(10);
@@ -262,10 +373,10 @@ export default function WorkspaceLibrary() {
       setProgress(30);
       setYoutubeStage('generating');
 
-      const response = await fetch('/api/generate/youtube', {
+      const response = await fetch(isYouTube ? '/api/generate/youtube' : '/api/generate/web', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: u, outputLanguage }),
+        body: JSON.stringify({ url: u, outputLanguage, modelPreference }),
       });
 
       setProgress(70);
@@ -279,16 +390,16 @@ export default function WorkspaceLibrary() {
           setYoutubeStage('idle');
           return;
         }
-        throw new Error(body?.error || t('workspace.errors.processYoutube'));
+        throw new Error(body?.error || t(isYouTube ? 'workspace.errors.processYoutube' : 'workspace.errors.processWeb'));
       }
 
       const result = await response.json();
       setProgress(90);
 
       const nexusId = await createNexus(user.id, {
-        title: result.title || 'YouTube Video',
+        title: result.title || (isYouTube ? 'YouTube Video' : parsedUrl.hostname.replace(/^www\./, '')),
         duration: result.duration || '00:00',
-        source: 'YouTube',
+        source: isYouTube ? 'YouTube' : 'Web Page',
         summary: result.summary || '',
         detailedInsights: result.detailedInsights || [],
         actionItems: result.actionItems || [],
@@ -301,21 +412,43 @@ export default function WorkspaceLibrary() {
       setProgress(100);
       window.location.href = `/nexus/${nexusId}`;
     } catch (err) {
-      setProcessError(err instanceof Error ? err.message : t('workspace.errors.processYoutube'));
+      setProcessError(localizeProcessError(err instanceof Error ? err.message : null, isYouTube ? 'workspace.errors.processYoutube' : 'workspace.errors.processWeb'));
       setProgress(0);
       setProcessing(false);
       setYoutubeStage('idle');
     }
-  }, [outputLanguage, processing, t, urlText, user]);
+  }, [localizeProcessError, modelPreference, outputLanguage, processing, t, urlText, user]);
 
   useEffect(() => {
     if (!user) return;
     setLoading(true);
-    getUserNexusList(user.id)
-      .then((list) => setNexusList(list))
+    Promise.all([
+      getUserNexusList(user.id, { limit: NEXUS_PAGE_SIZE, offset: 0 }),
+      getUserNexusCount(user.id),
+    ])
+      .then(([list, count]) => {
+        setNexusList(list);
+        setNexusTotal(count);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [user]);
+
+  const loadMoreNexus = useCallback(async () => {
+    if (!user || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const next = await getUserNexusList(user.id, {
+        limit: NEXUS_PAGE_SIZE,
+        offset: nexusList.length,
+      });
+      setNexusList((prev) => [...prev, ...next]);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, nexusList.length, user]);
 
   useEffect(() => {
     if (!user) return;
@@ -373,6 +506,7 @@ export default function WorkspaceLibrary() {
     try {
       await deleteNexus(user.id, id);
       setNexusList((prev) => prev.filter((n) => n.id !== id));
+      setNexusTotal((prev) => Math.max(0, prev - 1));
     } catch (e) {
       console.error(e);
     }
@@ -392,10 +526,12 @@ export default function WorkspaceLibrary() {
     const isAudio = source.includes('audio') || title.endsWith('.mp3') || title.endsWith('.wav') || title.endsWith('.m4a');
     const isPdf = title.endsWith('.pdf') || source.includes('pdf') || source.includes('document');
     const isPrompt = source.includes('prompt') || source.includes('text');
+    const isWeb = source.includes('web');
 
     if (isAudio) return { key: 'audio', label: t('workspace.card.audio') };
     if (isPdf) return { key: 'document', label: t('workspace.card.document') };
     if (isPrompt) return { key: 'prompt', label: t('workspace.card.prompt') };
+    if (isWeb) return { key: 'web', label: t('workspace.card.web') };
     return { key: 'nexus', label: t('workspace.card.nexus') };
   };
 
@@ -432,7 +568,7 @@ export default function WorkspaceLibrary() {
   const totalActionItems = useMemo(() => nexusList.reduce((sum, item) => sum + (item.actionItems?.length || 0), 0), [nexusList]);
 
   const stats = [
-    { label: t('workspace.stats.maps'), value: nexusList.length },
+    { label: t('workspace.stats.maps'), value: nexusTotal || nexusList.length },
     { label: t('workspace.stats.credits'), value: credits },
     { label: t('workspace.stats.nodes'), value: totalNodes },
     { label: t('workspace.stats.actions'), value: totalActionItems },
@@ -516,8 +652,9 @@ export default function WorkspaceLibrary() {
                       <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-rose-400 transition-all duration-500" style={{ width: `${progress}%` }} />
                     </div>
                     <p className="mt-2 text-xs font-medium text-slate-500">
-                      {progress < 30 ? t('workspace.progress.sendingToAi') : progress < 70 ? t('workspace.progress.generatingMindMap') : progress < 95 ? t('workspace.progress.buildingStructure') : t('workspace.progress.almostDone')}
+                      {t(progressStatusKey(progress))}
                     </p>
+                    <p className="mt-1 text-xs text-slate-400">{t('workspace.progress.longRunningHint')}</p>
                   </div>
                 )}
 
@@ -527,6 +664,11 @@ export default function WorkspaceLibrary() {
                   <p className="text-sm text-slate-500">{t('workspace.promptHelp')}</p>
                   <div className="flex items-center gap-3">
                     <OutputLanguageMenu value={outputLanguage} onChange={setOutputLanguage} />
+                    <ExperimentalModelMenu
+                      value={modelPreference}
+                      onChange={setModelPreference}
+                      showExperimentalOptions={canUseExperimentalModels}
+                    />
                     <button
                       type="button"
                       onClick={handleGenerateFromPrompt}
@@ -591,7 +733,8 @@ export default function WorkspaceLibrary() {
                     <div className="h-2 overflow-hidden rounded-full bg-white">
                       <div className="h-full rounded-full bg-gradient-to-r from-orange-400 to-amber-400" style={{ width: `${progress}%` }} />
                     </div>
-                    <p className="mt-2 text-xs font-medium text-slate-500">{t('workspace.progress.complete', { progress })}</p>
+                    <p className="mt-2 text-xs font-medium text-slate-500">{t(progressStatusKey(progress))}</p>
+                    <p className="mt-1 text-xs text-slate-400">{t('workspace.progress.longRunningHint')}</p>
                   </div>
                 )}
 
@@ -599,6 +742,11 @@ export default function WorkspaceLibrary() {
 
                 <div className="flex items-end justify-end gap-3">
                   <OutputLanguageMenu value={outputLanguage} onChange={setOutputLanguage} />
+                  <ExperimentalModelMenu
+                    value={modelPreference}
+                    onChange={setModelPreference}
+                    showExperimentalOptions={canUseExperimentalModels}
+                  />
                   <button
                     type="button"
                     onClick={handleProcessSelectedFiles}
@@ -619,7 +767,7 @@ export default function WorkspaceLibrary() {
                   onChange={(e) => setUrlText(e.target.value)}
                   disabled={processing}
                   className="w-full rounded-[24px] border border-slate-200 bg-white px-5 py-4 text-base text-slate-800 outline-none transition focus:border-orange-300 focus:ring-4 focus:ring-orange-100 disabled:opacity-50"
-                  placeholder={t('workspace.youtubePlaceholder')}
+                  placeholder={t('workspace.webPlaceholder')}
                   type="url"
                 />
 
@@ -629,17 +777,25 @@ export default function WorkspaceLibrary() {
                       <div className="h-full rounded-full bg-gradient-to-r from-red-400 to-orange-400 transition-all duration-500" style={{ width: `${progress}%` }} />
                     </div>
                     <p className="mt-2 text-xs font-medium text-slate-500">
-                      {youtubeStage === 'extracting' ? t('workspace.progress.extractingSubtitles') : t('workspace.progress.generatingMindMap')}
+                      {youtubeStage === 'extracting'
+                        ? t(isYouTubeUrl(urlText) ? 'workspace.progress.extractingSubtitles' : 'workspace.progress.readingWebPage')
+                        : t('workspace.progress.generatingMindMap')}
                     </p>
+                    <p className="mt-1 text-xs text-slate-400">{t('workspace.progress.longRunningHint')}</p>
                   </div>
                 )}
 
                 {processError && <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{processError}</div>}
 
                 <div className="flex items-center justify-between gap-4">
-                  <p className="text-sm text-slate-500">{t('workspace.youtubeHelp')}</p>
+                  <p className="text-sm text-slate-500">{t('workspace.webHelp')}</p>
                   <div className="flex items-center gap-3">
                     <OutputLanguageMenu value={outputLanguage} onChange={setOutputLanguage} />
+                    <ExperimentalModelMenu
+                      value={modelPreference}
+                      onChange={setModelPreference}
+                      showExperimentalOptions={canUseExperimentalModels}
+                    />
                     <button
                       type="button"
                       onClick={handleProcessUrl}
@@ -686,59 +842,74 @@ export default function WorkspaceLibrary() {
             <p className="mt-2 text-sm text-slate-500">{t('workspace.emptyDescription')}</p>
           </div>
         ) : (
-          <div className="mt-6 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-            {nexusList.map((n) => {
-              const meta = getMeta(n);
-              const style = sourceStyles[meta.key];
-              const nodeCount = n.reactFlowData?.nodes?.length || 0;
-              const topRightMeta = getCardTopRightMeta(n, meta.key);
-              return (
-                <article key={n.id} className="overflow-hidden rounded-[24px] border border-slate-200 bg-[#fffdfb] transition-colors hover:border-orange-200">
-                  <div className={`bg-gradient-to-r ${style.gradient} p-4`}>
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${style.badge}`}>
-                          <span className="material-symbols-outlined text-[14px]">{style.icon}</span>
-                          {meta.label}
-                        </span>
-                        <h4 className="mt-3 truncate text-xl font-semibold tracking-[-0.03em] text-slate-950">{n.title}</h4>
-                        <p className="mt-1 text-sm text-slate-600">{n.source}</p>
-                      </div>
-                      {topRightMeta && (
-                        <div className="rounded-2xl bg-white/70 px-3 py-2 text-sm font-medium text-slate-700">
-                          {topRightMeta}
+          <>
+            <div className="mt-6 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+              {nexusList.map((n) => {
+                const meta = getMeta(n);
+                const style = sourceStyles[meta.key];
+                const nodeCount = n.reactFlowData?.nodes?.length || 0;
+                const topRightMeta = getCardTopRightMeta(n, meta.key);
+                return (
+                  <article key={n.id} className="overflow-hidden rounded-[24px] border border-slate-200 bg-[#fffdfb] transition-colors hover:border-orange-200">
+                    <div className={`bg-gradient-to-r ${style.gradient} p-4`}>
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] ${style.badge}`}>
+                            <span className="material-symbols-outlined text-[14px]">{style.icon}</span>
+                            {meta.label}
+                          </span>
+                          <h4 className="mt-3 truncate text-xl font-semibold tracking-[-0.03em] text-slate-950">{n.title}</h4>
+                          <p className="mt-1 text-sm text-slate-600">{n.source}</p>
                         </div>
-                      )}
+                        {topRightMeta && (
+                          <div className="rounded-2xl bg-white/70 px-3 py-2 text-sm font-medium text-slate-700">
+                            {topRightMeta}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="p-4">
-                    <div className="flex items-center justify-between text-sm text-slate-500">
-                      <span>{formatDate(n.createdAt)}</span>
-                      <span>{nodeCount} {t('workspace.card.nodes')}</span>
+                    <div className="p-4">
+                      <div className="flex items-center justify-between text-sm text-slate-500">
+                        <span>{formatDate(n.createdAt)}</span>
+                        <span>{nodeCount} {t('workspace.card.nodes')}</span>
+                      </div>
+                      <div className="mt-4 flex items-center justify-between gap-3">
+                        <Link
+                          href={`/nexus/${n.id}`}
+                          className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-slate-800"
+                        >
+                          {t('workspace.actions.open')}
+                          <span className="material-symbols-outlined text-[18px]">north_east</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(n.id)}
+                          className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-500 transition-colors hover:border-red-200 hover:text-red-500"
+                        >
+                          <span className="material-symbols-outlined text-[18px]">delete</span>
+                          {t('workspace.actions.remove')}
+                        </button>
+                      </div>
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-3">
-                      <Link
-                        href={`/nexus/${n.id}`}
-                        className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-slate-800"
-                      >
-                        {t('workspace.actions.open')}
-                        <span className="material-symbols-outlined text-[18px]">north_east</span>
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(n.id)}
-                        className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-500 transition-colors hover:border-red-200 hover:text-red-500"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
-                        {t('workspace.actions.remove')}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+            {nexusList.length < nexusTotal && (
+              <div className="mt-6 flex justify-center">
+                <button
+                  type="button"
+                  onClick={loadMoreNexus}
+                  disabled={loadingMore}
+                  className="inline-flex items-center gap-2 rounded-full border border-orange-100 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition-colors hover:bg-[#fff8f2] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {loadingMore && <span className="size-4 rounded-full border-2 border-orange-200 border-t-orange-500 animate-spin" />}
+                  {t('workspace.actions.loadMore')}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 

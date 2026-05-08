@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateInsightsWithGemini } from '@/lib/gemini-engine';
-import { applyBranchColors } from '@/lib/mind-map-generation';
-import { checkAndDeductCredits, calculateAudioCost } from '@/lib/credits';
+import { generateInsightsWithSelectedModel } from '@/lib/selected-map-engine';
+import { applyBranchColors, type ReactFlowMapData } from '@/lib/mind-map-generation';
+import { applyModelCreditSurcharge, checkAndDeductCredits, calculateAudioCost } from '@/lib/credits';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { groupTimedTranscript } from '@/lib/transcript-timestamps';
+import { parseGeminiMapModelPreference } from '@/lib/gemini-models';
+import { canUseGeminiModelPreference } from '@/lib/experimental-access';
 import type { OutputLanguage } from '@/lib/output-language';
 
 const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
@@ -48,6 +50,11 @@ export async function POST(request: NextRequest) {
       typeof rawOutputLanguage === 'string' && ['auto', 'en', 'pt', 'es', 'fr', 'de'].includes(rawOutputLanguage)
         ? rawOutputLanguage as OutputLanguage
         : 'auto';
+    const modelPreference = parseGeminiMapModelPreference(formData.get('modelPreference'));
+
+    if (!canUseGeminiModelPreference(user.email, modelPreference)) {
+      return NextResponse.json({ error: 'This Gemini model is not available for your account.' }, { status: 403 });
+    }
 
     if (!audioFile) {
       return NextResponse.json({ error: 'Missing audio file' }, { status: 400 });
@@ -60,9 +67,12 @@ export async function POST(request: NextRequest) {
     // --- Credit Check & Deduction ---
     // Estimate audio duration: ~16KB/s for compressed audio
     const estimatedSeconds = Math.max(60, audioFile.size / 16000);
-    const creditsRequired = calculateAudioCost(estimatedSeconds);
+    const creditsRequired = applyModelCreditSurcharge(calculateAudioCost(estimatedSeconds), modelPreference);
 
-    const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_audio');
+    const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_audio', {
+      estimatedSeconds,
+      modelPreference,
+    });
     if (!creditResult.ok) {
       return NextResponse.json(
         { error: creditResult.error, creditsRequired: creditResult.creditsRequired, creditsAvailable: creditResult.creditsAvailable },
@@ -71,7 +81,6 @@ export async function POST(request: NextRequest) {
     }
 
     const deepgramKey = process.env.DEEPGRAM_API_KEY;
-    const geminiKey = process.env.GEMINI_API_KEY;
 
     if (!deepgramKey) {
       // Return demo data when ASR key is not configured
@@ -92,37 +101,50 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Step 2: Ask Gemini to build structured insights (if configured)
+    // Step 2: Ask the selected AI profile to build structured insights (if configured)
     let summary = dgSummary;
     let actionItems: string[] = [];
     let detailedInsights: Array<{ title: string; description: string; timestamp: string }> = [];
     let actionItemsData: Array<{ text: string; timestamp: string }> = [];
-    let reactFlowData: { nodes: object[]; edges: object[] } = { nodes: [], edges: [] };
+    let reactFlowData: ReactFlowMapData = { nodes: [], edges: [] };
 
-    if (geminiKey && transcript) {
+    if (transcript) {
       try {
-        const insights = await generateInsightsWithGemini(transcript, audioFile.name, geminiKey, {
+        const insights = await generateInsightsWithSelectedModel(transcript, audioFile.name, {
           sourceType: 'audio',
           outputLanguage,
+          modelPreference,
+          telemetry: {
+            userId: user.id,
+            sourceType: 'audio',
+            route: '/api/process',
+            metadata: {
+              estimatedSeconds,
+              durationSeconds,
+              fileSize: audioFile.size,
+            },
+          },
         });
-        summary = insights.summary || dgSummary;
-        actionItems = insights.actionItems || [];
-        detailedInsights = insights.detailedInsights || [];
-        actionItemsData = insights.actionItemsData || [];
-        reactFlowData = insights.reactFlowData || { nodes: [], edges: [] };
+        if (insights) {
+          summary = insights.summary || dgSummary;
+          actionItems = insights.actionItems || [];
+          detailedInsights = insights.detailedInsights || [];
+          actionItemsData = insights.actionItemsData || [];
+          reactFlowData = (insights.reactFlowData || { nodes: [], edges: [] }) as ReactFlowMapData;
+        }
       } catch (err) {
-        console.error('Gemini insights failed, falling back to heuristics:', err);
+        console.error('AI insights failed, falling back to heuristics:', err);
       }
     }
 
     // Fallback to local heuristics if Gemini is not used or failed
     if (!reactFlowData.nodes?.length || !reactFlowData.edges?.length) {
       actionItems = extractActionItems(transcript);
-      reactFlowData = buildMindMapFromTranscript(transcript, audioFile.name);
+      reactFlowData = buildMindMapFromTranscript(transcript, audioFile.name) as ReactFlowMapData;
     }
 
     // Apply branch colors for visual grouping
-    applyBranchColors(reactFlowData as { nodes: object[]; edges: object[] });
+    applyBranchColors(reactFlowData);
 
     return NextResponse.json({
       transcript,

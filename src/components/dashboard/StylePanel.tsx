@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
-import { useReactFlow, type Node, type Edge } from '@xyflow/react';
+import { useState, useCallback } from 'react';
+import { useReactFlow, useStore, type Node, type Edge } from '@xyflow/react';
 import { useMapTheme } from '@/lib/display-settings-context';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -133,34 +133,15 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
   const { getNodes, getEdges, setNodes, setEdges } = useReactFlow();
   const { t } = useTranslation();
 
-  // Track selected node via a state that updates when panel opens or nodes change
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-
-  // Update selection when panel opens or when user clicks a node
-  useEffect(() => {
-    if (!isOpen) return;
-    const check = () => {
-      const nodes = getNodes();
-      const selected = nodes.filter((n) => n.selected);
-      const newId = selected.length === 1 ? selected[0].id : null;
-      setSelectedNodeId(newId);
-    };
-    check();
-    // Poll for selection changes while panel is open (lightweight alternative to a subscription)
-    const interval = setInterval(check, 500);
-    return () => clearInterval(interval);
-  }, [isOpen, getNodes]);
-
-  const selectedNode = selectedNodeId ? getNodes().find((n) => n.id === selectedNodeId) ?? null : null;
+  const selectedNode = useStore((state) => {
+    const selected = state.nodes.filter((node) => node.selected);
+    return selected.length === 1 ? selected[0] : null;
+  });
   const selectedNodeType = selectedNode?.type || null;
   const canShowBranchTab = selectedNodeType === 'sub' || selectedNodeType === 'core';
   const canShowNodeTab = !!selectedNode;
 
   const [activeTab, setActiveTab] = useState<TabId>('theme');
-
-  // Reset tab if selected node goes away
-  if (!canShowBranchTab && activeTab === 'branch') setActiveTab('theme');
-  if (!canShowNodeTab && activeTab === 'node') setActiveTab('theme');
 
   const markDirty = useCallback(() => onDirty?.(), [onDirty]);
 
@@ -325,10 +306,10 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
 
   /* ─── Tabs definition ─── */
 
-  const tabs: { id: TabId; label: string; icon: string; disabled: boolean }[] = [
-    { id: 'theme', label: t('stylePanel.tabs.theme'), icon: 'palette', disabled: false },
-    { id: 'branch', label: t('stylePanel.tabs.branch'), icon: 'account_tree', disabled: !canShowBranchTab },
-    { id: 'node', label: t('stylePanel.tabs.node'), icon: 'crop_square', disabled: !canShowNodeTab },
+  const tabs: { id: TabId; label: string; icon: string; attention: boolean }[] = [
+    { id: 'theme', label: t('stylePanel.tabs.theme'), icon: 'palette', attention: false },
+    { id: 'branch', label: t('stylePanel.tabs.branch'), icon: 'account_tree', attention: !canShowBranchTab },
+    { id: 'node', label: t('stylePanel.tabs.node'), icon: 'crop_square', attention: !canShowNodeTab },
   ];
 
   return (
@@ -366,21 +347,18 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
           {tabs.map((tab) => (
             <button
               key={tab.id}
-              onClick={() => {
-                if (tab.disabled) return;
-                setActiveTab(tab.id);
-              }}
-              disabled={tab.disabled}
-              className={`flex-1 flex items-center justify-center gap-1.5 pb-3 pt-3 border-b-2 font-semibold text-xs uppercase tracking-wider transition-colors ${
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative flex-1 flex items-center justify-center gap-1.5 pb-3 pt-3 border-b-2 font-semibold text-xs uppercase tracking-wider transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-primary'
-                  : tab.disabled
-                    ? 'border-transparent text-slate-300 cursor-not-allowed'
-                    : 'border-transparent text-slate-400 hover:text-slate-700'
+                  : 'border-transparent text-slate-400 hover:text-slate-700'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
               {tab.label}
+              {tab.attention && (
+                <span className="absolute right-3 top-2 size-1.5 rounded-full bg-slate-300" aria-hidden="true" />
+              )}
             </button>
           ))}
         </div>
@@ -396,24 +374,25 @@ export default function StylePanel({ isOpen, onClose, onDirty }: StylePanelProps
             />
           )}
           {activeTab === 'branch' && selectedNode && (
-            <BranchTab
-              node={selectedNode}
-              theme={theme}
-              onBranchColorChange={handleBranchColorChange}
-            />
+            canShowBranchTab ? (
+              <BranchTab
+                node={selectedNode}
+                theme={theme}
+                onBranchColorChange={handleBranchColorChange}
+              />
+            ) : (
+              <EmptyStateCard
+                icon="account_tree"
+                title={t('stylePanel.empty.branchUnavailableTitle')}
+                description={t('stylePanel.empty.branchUnavailableDescription')}
+              />
+            )
           )}
           {activeTab === 'branch' && !selectedNode && (
             <EmptyStateCard
               icon="account_tree"
               title={t('stylePanel.empty.selectNodeTitle')}
               description={t('stylePanel.empty.branchDescription')}
-            />
-          )}
-          {activeTab === 'branch' && selectedNode && !canShowBranchTab && (
-            <EmptyStateCard
-              icon="account_tree"
-              title={t('stylePanel.empty.branchUnavailableTitle')}
-              description={t('stylePanel.empty.branchUnavailableDescription')}
             />
           )}
           {activeTab === 'node' && selectedNode && (
@@ -583,6 +562,9 @@ function ThemeTab({
           {theme.colorfulBranches && (
             <p className="text-[10px] text-slate-400 mt-1.5 italic">{t('stylePanel.labels.colorsManagedByBranches')}</p>
           )}
+          {!theme.colorfulBranches && (
+            <p className="text-[10px] text-slate-400 mt-1.5">{t('stylePanel.labels.connectionColorScope')}</p>
+          )}
         </div>
 
         {/* Path Style */}
@@ -705,6 +687,11 @@ function ThemeTab({
             label={t('stylePanel.options.display.filledNodes')}
             checked={theme.filledNodes}
             onChange={(v) => onUpdate('filledNodes', v)}
+          />
+          <ToggleRow
+            label={t('stylePanel.options.display.leafDots')}
+            checked={theme.showLeafDots}
+            onChange={(v) => onUpdate('showLeafDots', v)}
           />
         </div>
       </div>

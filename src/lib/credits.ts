@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase-server';
+import type { GeminiMapModelPreference } from '@/lib/gemini-models';
 
 /**
  * Shared credit management utility.
@@ -43,12 +44,33 @@ export function calculatePdfCost(pageCount?: number, wordCount?: number): number
 }
 
 /**
+ * Web page extraction → priced like a lightweight document.
+ * Minimum: 1 credit, then +1 credit roughly every 1500 words.
+ */
+export function calculateWebCost(wordCount: number): number {
+  if (wordCount <= 0) return 1;
+  return Math.max(1, Math.ceil(wordCount / 1500));
+}
+
+/**
  * Tab 2: Audio Upload → 1 credit per minute of audio duration.
  * Minimum: 1 credit
  */
 export function calculateAudioCost(durationSeconds: number): number {
   if (durationSeconds <= 0) return 1;
   return Math.max(1, Math.ceil(durationSeconds / 60));
+}
+
+/** High-quality generation uses Pro models, so we add a small transparent surcharge. */
+export function applyModelCreditSurcharge(
+  baseCredits: number,
+  modelPreference: GeminiMapModelPreference
+): number {
+  if (modelPreference === 'quality' || modelPreference === 'gemini-2.5-pro' || modelPreference === 'gemini-3.1-pro-preview') {
+    return baseCredits + 1;
+  }
+
+  return baseCredits;
 }
 
 /** Canvas micro-actions (subtitle generation, etc.) → flat 1 credit */

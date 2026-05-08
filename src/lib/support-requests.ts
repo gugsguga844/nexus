@@ -39,6 +39,8 @@ export type SupportRequestRow = {
   message: string;
   status: SupportRequestStatus;
   created_at: string;
+  admin_reply?: string | null;
+  replied_at?: string | null;
   support_request_attachments?: SupportRequestAttachmentRow[];
 };
 
@@ -65,6 +67,8 @@ export function mapSupportRequestRow(row: SupportRequestRow): SupportRequest {
     message: row.message,
     status: row.status,
     createdAt: new Date(row.created_at),
+    adminReply: row.admin_reply ?? null,
+    repliedAt: row.replied_at ? new Date(row.replied_at) : null,
     attachments: (row.support_request_attachments ?? []).map(mapSupportAttachmentRow),
   };
 }
@@ -102,6 +106,13 @@ export function getSupportStatusClasses(status: SupportRequestStatus) {
 }
 
 export function formatSupportRequestDate(date: Date, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === 'pt' ? 'pt-BR' : 'en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+export function formatSupportReplyDate(date: Date, locale: Locale) {
   return new Intl.DateTimeFormat(locale === 'pt' ? 'pt-BR' : 'en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',

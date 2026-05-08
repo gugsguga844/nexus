@@ -27,6 +27,9 @@ interface MapThemeContextValue {
   filledNodes: boolean;
   setFilledNodes: (next: boolean) => void;
   toggleFilledNodes: () => void;
+  showLeafDots: boolean;
+  setShowLeafDots: (next: boolean) => void;
+  toggleShowLeafDots: () => void;
 }
 
 const MapThemeContext = createContext<MapThemeContextValue | null>(null);
@@ -70,6 +73,10 @@ export function MapThemeProvider({ children, initialTheme }: MapThemeProviderPro
     (v: boolean) => setThemeRaw((prev) => ({ ...prev, filledNodes: v })),
     []
   );
+  const setShowLeafDots = useCallback(
+    (v: boolean) => setThemeRaw((prev) => ({ ...prev, showLeafDots: v })),
+    []
+  );
 
   const value = useMemo<MapThemeContextValue>(
     () => ({
@@ -86,8 +93,11 @@ export function MapThemeProvider({ children, initialTheme }: MapThemeProviderPro
       filledNodes: theme.filledNodes,
       setFilledNodes,
       toggleFilledNodes: () => setFilledNodes(!theme.filledNodes),
+      showLeafDots: theme.showLeafDots,
+      setShowLeafDots,
+      toggleShowLeafDots: () => setShowLeafDots(!theme.showLeafDots),
     }),
-    [theme, setTheme, applyPreset, updateTheme, setShowNodeIcons, setColorfulBranches, setFilledNodes]
+    [theme, setTheme, applyPreset, updateTheme, setShowNodeIcons, setColorfulBranches, setFilledNodes, setShowLeafDots]
   );
 
   return <MapThemeContext.Provider value={value}>{children}</MapThemeContext.Provider>;

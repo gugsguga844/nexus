@@ -4,32 +4,50 @@ import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { useTranslation } from '@/lib/i18n';
 
 export default function LoginPage() {
-  const { signInWithEmail } = useAuth();
+  const { signInWithEmail, signInWithOAuth } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberSession, setRememberSession] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState<'google' | 'github' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const redirectParam = searchParams.get('redirect');
   const redirectTo = redirectParam && redirectParam.startsWith('/') ? redirectParam : '/workspace';
+  const resetSuccess = searchParams.get('reset') === 'success';
+  const authError = searchParams.get('authError');
+  const sessionExpired = searchParams.get('session') === 'expired';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      await signInWithEmail(email, password);
+      await signInWithEmail(email, password, { rememberSession });
       router.push(redirectTo);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Unable to sign in';
+      const message = err instanceof Error ? err.message : t('auth.login.errors.signIn');
       setError(message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleOAuth = async (provider: 'google' | 'github') => {
+    setError(null);
+    setOauthLoading(provider);
+    try {
+      await signInWithOAuth(provider, { nextPath: redirectTo, rememberSession });
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : t('auth.login.errors.oauth'));
+      setOauthLoading(null);
     }
   };
 
@@ -47,16 +65,15 @@ export default function LoginPage() {
               </div>
               <div className="flex flex-col">
                 <h1 className="text-4xl font-bold tracking-tight text-slate-900">NexusMap</h1>
-                <p className="text-sm text-primary font-bold uppercase tracking-[0.2em]">AI Mind Mapping</p>
+                <p className="text-sm text-primary font-bold uppercase tracking-[0.2em]">{t('brand.tagline')}</p>
               </div>
             </div>
             <div className="space-y-6">
               <h2 className="text-3xl font-bold text-slate-900 leading-tight">
-                Turn your audio ideas into visual knowledge.
+                {t('auth.login.sideTitle')}
               </h2>
               <p className="text-lg text-slate-500 leading-relaxed">
-                Join thousands of professionals using NexusMap to automatically generate structured mind maps from
-                meetings, lectures, and brainstorms.
+                {t('auth.login.sideDescription')}
               </p>
               <div className="pt-8">
                 <div className="flex -space-x-3 mb-4">
@@ -73,12 +90,12 @@ export default function LoginPage() {
                     +1k
                   </div>
                 </div>
-                <p className="text-sm font-medium text-slate-600">Trusted by teams worldwide</p>
+                <p className="text-sm font-medium text-slate-600">{t('auth.login.trusted')}</p>
               </div>
             </div>
           </div>
           <div className="absolute bottom-8 left-12 flex items-center gap-2 text-slate-400 text-xs">
-            <span>© 2024 NexusMap AI. All rights reserved.</span>
+            <span>{t('auth.footerCopyright')}</span>
           </div>
         </div>
 
@@ -90,15 +107,33 @@ export default function LoginPage() {
               </div>
               <div className="text-center">
                 <h1 className="text-2xl font-bold text-slate-900">NexusMap</h1>
-                <p className="text-[10px] text-primary font-bold uppercase tracking-widest">AI Mind Mapping</p>
+                <p className="text-[10px] text-primary font-bold uppercase tracking-widest">{t('brand.tagline')}</p>
               </div>
             </div>
 
             <div className="bg-white p-8 lg:p-10 rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50">
               <div className="text-center mb-10">
-                <h3 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome Back</h3>
-                <p className="text-slate-500 mt-2">Log in to your account to continue</p>
+                <h3 className="text-2xl font-bold text-slate-900 tracking-tight">{t('auth.login.title')}</h3>
+                <p className="text-slate-500 mt-2">{t('auth.login.subtitle')}</p>
               </div>
+
+              {resetSuccess && (
+                <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                  {t('auth.login.resetSuccess')}
+                </div>
+              )}
+
+              {sessionExpired && (
+                <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                  {t('auth.login.sessionExpired')}
+                </div>
+              )}
+
+              {authError && (
+                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                  {t('auth.login.authError')}
+                </div>
+              )}
 
               {error && (
                 <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -109,7 +144,7 @@ export default function LoginPage() {
               <form className="space-y-6" onSubmit={handleSubmit}>
                 <div>
                   <label className="block text-sm font-bold text-slate-700 mb-2" htmlFor="email">
-                    Email Address
+                    {t('auth.emailLabel')}
                   </label>
                   <div className="relative">
                     <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xl">
@@ -130,14 +165,14 @@ export default function LoginPage() {
                 <div>
                   <div className="flex justify-between items-center mb-2">
                     <label className="block text-sm font-bold text-slate-700" htmlFor="password">
-                      Password
+                      {t('auth.passwordLabel')}
                     </label>
                     <button
                       type="button"
+                      onClick={() => router.push('/auth/forgot-password')}
                       className="text-xs font-bold text-primary hover:underline"
-                      disabled
                     >
-                      Forgot Password?
+                      {t('auth.login.forgotPassword')}
                     </button>
                   </div>
                   <div className="relative">
@@ -156,7 +191,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer flex"
                     >
                       <span className="material-symbols-outlined text-xl">
@@ -171,10 +206,12 @@ export default function LoginPage() {
                     id="remember-me"
                     name="remember-me"
                     type="checkbox"
+                    checked={rememberSession}
+                    onChange={(e) => setRememberSession(e.target.checked)}
                     className="h-4 w-4 text-primary focus:ring-primary border-slate-300 rounded"
                   />
                   <label className="ml-2 block text-sm text-slate-600" htmlFor="remember-me">
-                    Keep me logged in
+                    {t('auth.keepLoggedIn')}
                   </label>
                 </div>
 
@@ -183,7 +220,7 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full bg-primary hover:bg-blue-600 disabled:opacity-60 disabled:cursor-not-allowed text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-primary/30 flex items-center justify-center gap-2"
                 >
-                  <span>{loading ? 'Signing In...' : 'Sign In to Workspace'}</span>
+                  <span>{loading ? t('auth.login.signingIn') : t('auth.login.submit')}</span>
                   <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                 </button>
               </form>
@@ -193,15 +230,16 @@ export default function LoginPage() {
                   <div className="w-full border-t border-slate-200" />
                 </div>
                 <div className="relative flex justify-center text-sm">
-                  <span className="px-4 bg-white text-slate-400 font-medium">Or continue with</span>
+                  <span className="px-4 bg-white text-slate-400 font-medium">{t('auth.orContinueWith')}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <button
                   type="button"
-                  disabled
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-400 cursor-not-allowed bg-slate-50"
+                  disabled={oauthLoading !== null}
+                  onClick={() => handleOAuth('google')}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 bg-white transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {/* Google icon */}
                   <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -222,26 +260,27 @@ export default function LoginPage() {
                       fill="#EA4335"
                     />
                   </svg>
-                  <span>Google</span>
+                  <span>{oauthLoading === 'google' ? t('auth.connecting') : 'Google'}</span>
                 </button>
                 <button
                   type="button"
-                  disabled
-                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-400 cursor-not-allowed bg-slate-50"
+                  disabled={oauthLoading !== null}
+                  onClick={() => handleOAuth('github')}
+                  className="flex items-center justify-center gap-2 px-4 py-2.5 border border-slate-200 rounded-xl text-slate-700 bg-white transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {/* GitHub icon */}
                   <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.17 6.839 9.49.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.604-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.463-1.11-1.463-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.577.688.48C19.137 20.167 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
                   </svg>
-                  <span>GitHub</span>
+                  <span>{oauthLoading === 'github' ? t('auth.connecting') : 'GitHub'}</span>
                 </button>
               </div>
             </div>
 
             <p className="text-center text-slate-500 text-sm">
-              Don&apos;t have an account?{' '}
+              {t('auth.login.noAccount')}{' '}
               <Link href="/register" className="text-primary font-bold hover:underline">
-                Sign up for free
+                {t('auth.login.signUp')}
               </Link>
             </p>
           </div>
@@ -250,4 +289,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

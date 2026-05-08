@@ -368,6 +368,22 @@ export default function NodeToolbarMenu({
     onAskAI?.(nodeId);
   }, [nodeId, onAskAI]);
 
+  const handleSourceAnchor = useCallback(() => {
+    const current = String((getNode(nodeId)?.data as Record<string, unknown> | undefined)?.sourceAnchor || '');
+    const value = window.prompt(t('nodeMenu.sourceAnchorPrompt'), current);
+    if (value === null) return;
+
+    setNodes((nds) =>
+      nds.map((node) =>
+        node.id === nodeId
+          ? { ...node, data: { ...node.data, sourceAnchor: value.trim() || undefined } }
+          : node
+      )
+    );
+    onDirty?.();
+    onClose();
+  }, [getNode, nodeId, onClose, onDirty, setNodes, t]);
+
   /* ─── Generate Subtitle ─── */
   const handleGenerateSubtitle = useCallback(async () => {
     const node = getNode(nodeId);
@@ -495,6 +511,7 @@ export default function NodeToolbarMenu({
       <div className="px-1 py-0.5">
         <MenuItem icon="subdirectory_arrow_right" label={t('nodeMenu.addChild')} shortcut="Tab" onClick={addChildNode} />
         <MenuItem icon="unfold_more" label={t('nodeMenu.addSibling')} shortcut="Enter" onClick={addSiblingNode} />
+        <MenuItem icon="link" label={t('nodeMenu.sourceAnchor')} onClick={handleSourceAnchor} />
       </div>
 
       <div className="border-b border-slate-100 mx-2" />

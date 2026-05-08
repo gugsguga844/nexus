@@ -6,34 +6,13 @@ import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
 import { saveIntent, saveIntentFile } from '@/lib/action-intent';
-
-const tabs = [
-  { key: 'prompt' as const, label: 'Prompt', icon: 'auto_awesome', hint: 'Start from a topic, notes, or a rough idea.' },
-  { key: 'files' as const, label: 'Upload', icon: 'upload_file', hint: 'Drop a PDF or audio file and let NexusMap structure it.' },
-  { key: 'web' as const, label: 'Web', icon: 'link', hint: 'Paste a YouTube link and map the transcript instantly.' },
-];
+import { useTranslation } from '@/lib/i18n';
 
 const trustLogos = ['Acme Corp', 'Global', 'Vertex', 'Northstar', 'Helix', 'Mode'];
 
-const pricingTiers = [
-  {
-    name: 'Starter',
-    price: '$9.90',
-    description: 'A fast way to turn scattered inputs into structured maps.',
-    features: ['50 credits included', 'Unlimited editing', 'Standard exports'],
-    featured: false,
-  },
-  {
-    name: 'Pro',
-    price: '$29.90',
-    description: 'For teams and heavy users turning content into repeatable workflows.',
-    features: ['215 credits included', 'AI node expansion', 'High-res PDF and SVG exports', 'Built for repeated research sessions'],
-    featured: true,
-  },
-];
-
 export default function LandingPage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const router = useRouter();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -42,6 +21,38 @@ export default function LandingPage() {
   const [promptText, setPromptText] = useState('');
   const [urlText, setUrlText] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+
+  const tabs = [
+    { key: 'prompt' as const, label: t('landing.input.tabs.prompt'), icon: 'auto_awesome', hint: t('landing.input.hints.prompt') },
+    { key: 'files' as const, label: t('landing.input.tabs.files'), icon: 'upload_file', hint: t('landing.input.hints.files') },
+    { key: 'web' as const, label: t('landing.input.tabs.web'), icon: 'link', hint: t('landing.input.hints.web') },
+  ];
+
+  const pricingTiers = [
+    {
+      name: t('landing.pricing.starter.name'),
+      price: '$9.90',
+      description: t('landing.pricing.starter.description'),
+      features: [
+        t('landing.pricing.starter.features.credits'),
+        t('landing.pricing.starter.features.editing'),
+        t('landing.pricing.starter.features.exports'),
+      ],
+      featured: false,
+    },
+    {
+      name: t('landing.pricing.pro.name'),
+      price: '$29.90',
+      description: t('landing.pricing.pro.description'),
+      features: [
+        t('landing.pricing.pro.features.credits'),
+        t('landing.pricing.pro.features.expand'),
+        t('landing.pricing.pro.features.exports'),
+        t('landing.pricing.pro.features.research'),
+      ],
+      featured: true,
+    },
+  ];
 
   const pendingContentLabel = selectedFile
     ? selectedFile.name
@@ -146,28 +157,27 @@ export default function LandingPage() {
             <div className="max-w-2xl pt-4 lg:pt-14">
               <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-2 text-sm text-slate-600 backdrop-blur-xl">
                 <span className="material-symbols-outlined text-[18px] text-blue-600">network_node</span>
-                Product-led mind mapping for complex work
+                {t('landing.hero.badge')}
               </div>
 
               <h1 className="max-w-4xl text-5xl font-semibold leading-[0.92] tracking-[-0.06em] text-slate-950 md:text-7xl lg:text-[84px]">
-                Stop taking notes.
+                {t('landing.hero.titleLine1')}
                 <br />
-                See the big picture.
+                {t('landing.hero.titleLine2')}
               </h1>
 
               <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600 md:text-xl">
-                Turn prompts, PDFs, recordings, and YouTube links into editable mind maps that your team can explore,
-                expand, and export in minutes.
+                {t('landing.hero.description')}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4 text-sm text-slate-500">
                 <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2">
                   <span className="material-symbols-outlined text-[18px] text-emerald-500">check_circle</span>
-                  Prompt, file, or video input
+                  {t('landing.hero.pillInputs')}
                 </div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2">
                   <span className="material-symbols-outlined text-[18px] text-blue-600">check_circle</span>
-                  Editable React Flow canvas
+                  {t('landing.hero.pillCanvas')}
                 </div>
               </div>
             </div>
@@ -206,17 +216,17 @@ export default function LandingPage() {
                         value={promptText}
                         onChange={(e) => setPromptText(e.target.value)}
                         className="min-h-[180px] w-full resize-none rounded-3xl border border-slate-200 bg-white px-5 py-4 text-base leading-7 text-slate-800 outline-none transition focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
-                        placeholder="Outline a lecture, summarize a meeting, or describe a product strategy and watch NexusMap build the structure."
+                        placeholder={t('landing.input.promptPlaceholder')}
                       />
                       <div className="flex items-center justify-between gap-4">
-                        <p className="text-sm text-slate-500">From rough notes to a map, summary, and action items.</p>
+                        <p className="text-sm text-slate-500">{t('landing.input.promptNote')}</p>
                         <button
                           type="button"
                           onClick={handleGenerate}
                           disabled={!promptText.trim()}
                           className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Generate map
+                          {t('landing.input.generate')}
                           <span className="material-symbols-outlined text-[18px]">north_east</span>
                         </button>
                       </div>
@@ -234,8 +244,8 @@ export default function LandingPage() {
                         <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-slate-950 text-white">
                           <span className="material-symbols-outlined text-[28px]">upload_file</span>
                         </div>
-                        <p className="text-lg font-medium tracking-[-0.02em] text-slate-950">Drop a PDF or audio file</p>
-                        <p className="mt-2 text-sm text-slate-500">We&apos;ll prepare it for mapping the moment you continue.</p>
+                        <p className="text-lg font-medium tracking-[-0.02em] text-slate-950">{t('landing.input.dropTitle')}</p>
+                        <p className="mt-2 text-sm text-slate-500">{t('landing.input.dropDescription')}</p>
                         <input
                           ref={fileInputRef}
                           className="hidden"
@@ -275,19 +285,19 @@ export default function LandingPage() {
                           type="url"
                           value={urlText}
                           onChange={(e) => setUrlText(e.target.value)}
-                          placeholder="https://www.youtube.com/watch?v=..."
+                          placeholder={t('landing.input.webPlaceholder')}
                           className="w-full rounded-full border border-slate-200 bg-white py-4 pl-12 pr-4 text-base text-slate-800 outline-none transition focus:border-blue-300 focus:ring-4 focus:ring-blue-100"
                         />
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <p className="text-sm text-slate-500">Extract a transcript, then navigate the topic as a map.</p>
+                        <p className="text-sm text-slate-500">{t('landing.input.webNote')}</p>
                         <button
                           type="button"
                           onClick={handleGenerate}
                           disabled={!urlText.trim()}
                           className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          Generate map
+                          {t('landing.input.generate')}
                           <span className="material-symbols-outlined text-[18px]">north_east</span>
                         </button>
                       </div>
@@ -300,7 +310,7 @@ export default function LandingPage() {
 
           <div className="border-y border-slate-200/80 bg-white/80 backdrop-blur-xl">
             <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-6 py-6 lg:flex-row lg:items-center lg:justify-between lg:px-10">
-              <p className="text-sm font-medium text-slate-500">Trusted by thinkers, students, and product teams.</p>
+              <p className="text-sm font-medium text-slate-500">{t('landing.trust')}</p>
               <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
                 {trustLogos.map((logo) => (
                   <div key={logo} className="flex items-center gap-3 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-500">
@@ -315,48 +325,87 @@ export default function LandingPage() {
 
         <section className="mx-auto max-w-[1280px] px-6 py-24 lg:px-10 lg:py-28" id="features">
           <div className="max-w-2xl">
-            <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Show, don&apos;t tell</span>
+            <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">{t('landing.features.label')}</span>
             <h2 className="mt-4 text-4xl font-semibold tracking-[-0.05em] text-slate-950 md:text-6xl">
-              Real workflows, packaged like a premium product.
+              {t('landing.features.title')}
             </h2>
             <p className="mt-5 text-lg leading-8 text-slate-600">
-              The UI should do the convincing. These surfaces are ready for production screenshots, guided demos, and launch videos.
+              {t('landing.features.description')}
             </p>
           </div>
 
           <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:grid-rows-[1.1fr_0.9fr]">
             <article className="relative overflow-hidden rounded-[32px] border border-slate-200 bg-slate-950 p-8 text-white lg:col-span-7 lg:row-span-2">
               <div className="relative z-10 max-w-md">
-                <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-300">The workflow</span>
-                <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em]">From YouTube to Architecture.</h3>
-                <p className="mt-4 text-base leading-7 text-slate-300">Drop a link, get a mind map.</p>
+                <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-300">{t('landing.features.workflow.label')}</span>
+                <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em]">{t('landing.features.workflow.title')}</h3>
+                <p className="mt-4 text-base leading-7 text-slate-300">{t('landing.features.workflow.description')}</p>
               </div>
 
               <div className="relative mt-10 overflow-hidden rounded-[28px] border border-white/10 bg-[radial-gradient(circle_at_top_left,rgba(96,165,250,0.22),transparent_35%),linear-gradient(180deg,#111827,#020617)] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                <video autoPlay loop muted playsInline className="aspect-[16/10] w-full rounded-[22px] border border-white/10 bg-slate-900 object-cover" />
-                <div className="pointer-events-none absolute inset-6 rounded-[24px] border border-dashed border-white/10" />
-                <div className="pointer-events-none absolute bottom-9 left-9 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-xl">
-                  <p className="text-sm text-slate-300">Video placeholder</p>
-                  <p className="mt-1 text-xs text-slate-400">Embed full workflow capture here</p>
+                <div className="aspect-[16/10] rounded-[22px] border border-white/10 bg-slate-900 p-5">
+                  <div className="grid h-full grid-cols-[1.2fr_0.8fr] gap-4">
+                    <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-[radial-gradient(circle_at_center,#60a5fa33,transparent_34%),linear-gradient(180deg,#f8fafc,#e2e8f0)] p-5">
+                      <div className="absolute left-1/2 top-1/2 flex h-16 w-36 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-2xl border border-blue-400 bg-white text-center text-xs font-semibold text-slate-800 shadow-lg">
+                        {t('landing.features.workflow.coreNode')}
+                      </div>
+                      {[
+                        ['left-[8%] top-[18%]', 'bg-rose-400'],
+                        ['left-[12%] bottom-[18%]', 'bg-emerald-400'],
+                        ['right-[8%] top-[20%]', 'bg-violet-400'],
+                        ['right-[10%] bottom-[20%]', 'bg-amber-400'],
+                      ].map(([position, color], index) => (
+                        <div key={index} className={`absolute ${position} h-8 w-24 rounded-xl border border-slate-200 bg-white shadow-sm`}>
+                          <div className={`ml-3 mt-3 size-2 rounded-full ${color}`} />
+                        </div>
+                      ))}
+                      <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent_49%,rgba(148,163,184,0.22)_50%,transparent_51%),linear-gradient(0deg,transparent_49%,rgba(148,163,184,0.16)_50%,transparent_51%)] bg-[length:56px_56px] opacity-40" />
+                    </div>
+
+                    <div className="grid gap-3">
+                      {[
+                        ['summary', 'article'],
+                        ['actions', 'task_alt'],
+                        ['transcript', 'subtitles'],
+                      ].map(([key, icon]) => (
+                        <div key={key} className="rounded-2xl border border-white/10 bg-white/8 p-4">
+                          <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-200">
+                            <span className="material-symbols-outlined text-[16px]">{icon}</span>
+                            {t(`landing.features.workflow.panels.${key}`)}
+                          </div>
+                          <div className="space-y-2">
+                            <div className="h-2 rounded-full bg-white/30" />
+                            <div className="h-2 w-4/5 rounded-full bg-white/20" />
+                            <div className="h-2 w-2/3 rounded-full bg-white/10" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
             </article>
 
             <article className="relative overflow-hidden rounded-[32px] border border-slate-200 bg-white p-8 lg:col-span-5">
-              <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">AI expansion</span>
-              <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-slate-950">Infinite Exploration.</h3>
+              <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">{t('landing.features.expand.label')}</span>
+              <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-slate-950">{t('landing.features.expand.title')}</h3>
               <p className="mt-4 max-w-sm text-base leading-7 text-slate-600">
-                Right-click any node to generate AI subtopics instantly.
+                {t('landing.features.expand.description')}
               </p>
 
               <div className="mt-10 rounded-[28px] border border-slate-200 bg-[linear-gradient(180deg,#f8fafc,#ffffff)] p-5 shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
                 <div className="rounded-[24px] border border-slate-200 bg-white p-5">
                   <div className="mb-4 flex items-center justify-between text-xs uppercase tracking-[0.18em] text-slate-400">
-                    <span>Context menu crop</span>
-                    <span>Placeholder</span>
+                    <span>{t('landing.features.expand.menuLabel')}</span>
+                    <span>{t('landing.features.expand.previewLabel')}</span>
                   </div>
                   <div className="grid gap-3">
-                    {['AI Expand', 'Ask AI', 'Generate Subtitle', 'Apply Style'].map((item) => (
+                    {[
+                      t('landing.features.expand.items.expand'),
+                      t('landing.features.expand.items.ask'),
+                      t('landing.features.expand.items.subtitle'),
+                      t('landing.features.expand.items.style'),
+                    ].map((item) => (
                       <div key={item} className="flex items-center justify-between rounded-2xl border border-slate-200 px-4 py-3 text-sm text-slate-600">
                         <span>{item}</span>
                         <span className="material-symbols-outlined text-[18px] text-slate-400">chevron_right</span>
@@ -368,17 +417,17 @@ export default function LandingPage() {
             </article>
 
             <article className="relative overflow-hidden rounded-[32px] border border-slate-200 bg-[linear-gradient(180deg,#fff7ed,#ffffff)] p-8 lg:col-span-5">
-              <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Styling</span>
-              <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-slate-950">Beautifully Yours.</h3>
+              <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">{t('landing.features.styling.label')}</span>
+              <h3 className="mt-4 text-3xl font-semibold tracking-[-0.04em] text-slate-950">{t('landing.features.styling.title')}</h3>
               <p className="mt-4 max-w-sm text-base leading-7 text-slate-600">
-                Apply themes, branch colors, and typography that fits your brand.
+                {t('landing.features.styling.description')}
               </p>
 
               <div className="relative mt-10 rounded-[28px] border border-slate-200 bg-white p-5 shadow-[0_20px_60px_rgba(15,23,42,0.06)]">
                 <div className="aspect-[16/10] rounded-[24px] bg-[radial-gradient(circle_at_top,#fed7aa,transparent_35%),linear-gradient(180deg,#fff7ed,#fde68a_120%)] p-5">
                   <div className="flex h-full items-end justify-between gap-4">
                     <div className="flex-1 rounded-[22px] border border-orange-200/80 bg-white/75 p-4 backdrop-blur-xl">
-                      <div className="mb-4 text-xs uppercase tracking-[0.18em] text-orange-500">Sunset theme map</div>
+                      <div className="mb-4 text-xs uppercase tracking-[0.18em] text-orange-500">{t('landing.features.styling.sunset')}</div>
                       <div className="space-y-3">
                         <div className="h-3 w-24 rounded-full bg-orange-200" />
                         <div className="h-3 w-36 rounded-full bg-amber-200" />
@@ -387,7 +436,7 @@ export default function LandingPage() {
                       </div>
                     </div>
                     <div className="w-40 translate-y-4 rounded-[24px] border border-slate-200 bg-slate-950 p-4 text-white shadow-2xl">
-                      <div className="mb-4 text-xs uppercase tracking-[0.18em] text-slate-400">Style panel</div>
+                      <div className="mb-4 text-xs uppercase tracking-[0.18em] text-slate-400">{t('landing.features.styling.panel')}</div>
                       <div className="space-y-3">
                         <div className="h-9 rounded-xl bg-white/8" />
                         <div className="grid grid-cols-4 gap-2">
@@ -408,12 +457,12 @@ export default function LandingPage() {
         <section className="bg-slate-50 py-24" id="pricing">
           <div className="mx-auto max-w-[1280px] px-6 lg:px-10">
             <div className="max-w-2xl">
-              <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">Pricing</span>
+              <span className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-600">{t('landing.pricing.label')}</span>
               <h2 className="mt-4 text-4xl font-semibold tracking-[-0.05em] text-slate-950 md:text-6xl">
-                Simple credit packs, polished for repeat use.
+                {t('landing.pricing.title')}
               </h2>
               <p className="mt-5 text-lg leading-8 text-slate-600">
-                No bloated plans. Buy credits, generate maps when you need them, and keep editing without friction.
+                {t('landing.pricing.description')}
               </p>
             </div>
 
@@ -427,7 +476,7 @@ export default function LandingPage() {
                 >
                   {tier.featured && (
                     <div className="absolute right-6 top-6 rounded-full border border-blue-400/30 bg-blue-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-blue-200">
-                      Most popular
+                      {t('landing.pricing.mostPopular')}
                     </div>
                   )}
 
@@ -437,7 +486,7 @@ export default function LandingPage() {
                     </div>
                     <div className="mt-6 flex items-end gap-3">
                       <span className="text-5xl font-semibold tracking-[-0.05em]">{tier.price}</span>
-                      <span className={tier.featured ? 'pb-1 text-slate-400' : 'pb-1 text-slate-500'}>one-time</span>
+                      <span className={tier.featured ? 'pb-1 text-slate-400' : 'pb-1 text-slate-500'}>{t('landing.pricing.oneTime')}</span>
                     </div>
                     <p className={`mt-4 text-base leading-7 ${tier.featured ? 'text-slate-300' : 'text-slate-600'}`}>
                       {tier.description}
@@ -461,7 +510,7 @@ export default function LandingPage() {
                       ? 'mt-10 inline-flex w-full items-center justify-center rounded-full border border-white/10 bg-white px-6 py-3.5 text-sm font-semibold text-slate-950 transition-all hover:bg-slate-100'
                       : 'mt-10 inline-flex w-full items-center justify-center rounded-full bg-slate-950 px-6 py-3.5 text-sm font-semibold text-white transition-all hover:bg-slate-800'}
                   >
-                    Buy {tier.name}
+                    {t('landing.pricing.buy', { name: tier.name })}
                   </button>
                 </article>
               ))}
@@ -472,19 +521,19 @@ export default function LandingPage() {
         <section className="bg-slate-950 py-24 text-white">
           <div className="mx-auto flex max-w-[960px] flex-col items-center px-6 text-center lg:px-10">
             <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-300">
-              Product-first thinking, not generic AI chrome
+              {t('landing.cta.badge')}
             </span>
             <h2 className="mt-6 text-4xl font-semibold tracking-[-0.05em] md:text-6xl">
-              Make the product the pitch.
+              {t('landing.cta.title')}
             </h2>
             <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-300">
-              Start with a prompt, file, or link and show people the workflow they actually want to use.
+              {t('landing.cta.description')}
             </p>
             <button
               className="mt-10 inline-flex items-center justify-center rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-slate-950 transition-all hover:bg-slate-100"
               onClick={handleStart}
             >
-              Get started free
+              {t('landing.cta.button')}
             </button>
           </div>
         </section>
@@ -510,19 +559,19 @@ export default function LandingPage() {
 
                 <div className="space-y-4 text-center">
                   <h2 className="text-3xl font-semibold tracking-[-0.04em] text-slate-950 md:text-4xl">
-                    Your map is ready to unlock.
+                    {t('landing.authWall.title')}
                   </h2>
                   <p className="mx-auto max-w-sm text-base leading-7 text-slate-500">
-                    Create your account to continue into the workspace and keep this input ready for mapping.
+                    {t('landing.authWall.description')}
                   </p>
                   {pendingContentLabel && (
                     <p className="text-sm text-slate-500">
-                      Saved input: <span className="font-semibold text-slate-800">{pendingContentLabel}</span>
+                      {t('landing.authWall.savedInput')} <span className="font-semibold text-slate-800">{pendingContentLabel}</span>
                     </p>
                   )}
                   <div className="inline-flex items-center gap-2 rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-sm font-medium text-blue-700">
                     <span className="material-symbols-outlined text-[18px]">redeem</span>
-                    You will get 15 free credits to start.
+                    {t('landing.authWall.freeCredits')}
                   </div>
                 </div>
 
@@ -532,17 +581,17 @@ export default function LandingPage() {
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-slate-950 px-6 py-4 text-base font-semibold text-white transition-all hover:bg-slate-800"
                     onClick={() => saveAndRedirect('/register')}
                   >
-                    Claim 15 free credits
+                    {t('landing.authWall.claim')}
                     <span className="material-symbols-outlined text-[18px]">north_east</span>
                   </button>
                   <p className="text-center text-sm text-slate-500">
-                    Already have an account?
+                    {t('landing.authWall.hasAccount')}
                     <button
                       type="button"
                       className="ml-1 font-semibold text-blue-600 transition-colors hover:text-blue-700"
                       onClick={() => saveAndRedirect('/login')}
                     >
-                      Sign in here.
+                      {t('landing.authWall.signIn')}
                     </button>
                   </p>
                 </div>
@@ -550,15 +599,15 @@ export default function LandingPage() {
                 <div className="mt-10 grid grid-cols-3 gap-4 border-t border-slate-100 pt-8 text-center">
                   <div>
                     <span className="material-symbols-outlined block text-[20px] text-slate-400">psychology</span>
-                    <span className="mt-2 block text-[11px] uppercase tracking-[0.16em] text-slate-400">AI maps</span>
+                    <span className="mt-2 block text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('landing.authWall.benefits.maps')}</span>
                   </div>
                   <div>
                     <span className="material-symbols-outlined block text-[20px] text-slate-400">bolt</span>
-                    <span className="mt-2 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Fast setup</span>
+                    <span className="mt-2 block text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('landing.authWall.benefits.setup')}</span>
                   </div>
                   <div>
                     <span className="material-symbols-outlined block text-[20px] text-slate-400">share</span>
-                    <span className="mt-2 block text-[11px] uppercase tracking-[0.16em] text-slate-400">Export ready</span>
+                    <span className="mt-2 block text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('landing.authWall.benefits.export')}</span>
                   </div>
                 </div>
               </div>
@@ -571,7 +620,7 @@ export default function LandingPage() {
                 onClick={() => setShowAuthWall(false)}
               >
                 <span className="material-symbols-outlined text-[16px]">close</span>
-                Dismiss for now
+                {t('landing.authWall.dismiss')}
               </button>
             </div>
           </div>

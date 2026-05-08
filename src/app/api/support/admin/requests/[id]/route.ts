@@ -25,6 +25,7 @@ export async function PATCH(
 
     const body = await request.json().catch(() => null);
     const status = typeof body?.status === 'string' ? body.status : '';
+    const adminReply = typeof body?.adminReply === 'string' ? body.adminReply.trim() : '';
 
     if (!ALLOWED_STATUSES.has(status)) {
       return NextResponse.json({ error: 'Invalid status.' }, { status: 400 });
@@ -34,7 +35,11 @@ export async function PATCH(
     const supabaseAdmin = createAdminClient();
     const { data, error } = await supabaseAdmin
       .from('support_requests')
-      .update({ status })
+      .update({
+        status,
+        admin_reply: adminReply || null,
+        replied_at: adminReply ? new Date().toISOString() : null,
+      })
       .eq('id', id)
       .select(`
         id,
@@ -44,11 +49,9 @@ export async function PATCH(
         subject,
         message,
         status,
+        admin_reply,
+        replied_at,
         created_at,
-        profiles:user_id (
-          display_name,
-          email
-        ),
         support_request_attachments (
           id,
           request_id,
@@ -67,7 +70,27 @@ export async function PATCH(
       return NextResponse.json({ error: 'Failed to update support request.' }, { status: 500 });
     }
 
-    return NextResponse.json({ request: data });
+    const { data: profile, error: profileError } = await supabaseAdmin
+      .from('profiles')
+      .select('display_name, email')
+      .eq('id', data.user_id)
+      .single();
+
+    if (profileError) {
+      console.error('support admin update profile load error:', profileError);
+    }
+
+    return NextResponse.json({
+      request: {
+        ...data,
+        profiles: profile
+          ? {
+              display_name: profile.display_name ?? null,
+              email: profile.email ?? null,
+            }
+          : null,
+      },
+    });
   } catch (err) {
     console.error('support admin update unexpected error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

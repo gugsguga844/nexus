@@ -7,6 +7,7 @@ import { useTranslation } from '@/lib/i18n';
 import { createClient } from '@/lib/supabase';
 import {
   formatSupportAttachmentSize,
+  formatSupportReplyDate,
   formatSupportRequestDate,
   getSupportStatusClasses,
   getSupportStatusLabel,
@@ -95,6 +96,8 @@ export default function SupportPage() {
           subject,
           message,
           status,
+          admin_reply,
+          replied_at,
           created_at,
           support_request_attachments (
             id,
@@ -217,6 +220,8 @@ export default function SupportPage() {
         subject,
         message,
         status,
+        admin_reply,
+        replied_at,
         created_at,
         support_request_attachments (
           id,
@@ -645,6 +650,19 @@ export default function SupportPage() {
                     </div>
                     <h3 className="mt-3 text-sm font-semibold text-slate-950">{request.subject}</h3>
                     <p className="mt-1 line-clamp-3 text-sm leading-6 text-slate-500">{request.message}</p>
+                    {request.adminReply && (
+                      <div className="mt-3 rounded-[18px] border border-emerald-200 bg-emerald-50/80 px-4 py-3">
+                        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700/80">
+                          {locale === 'pt' ? 'Resposta da equipe' : 'Team reply'}
+                        </p>
+                        <p className="mt-2 text-sm leading-6 text-emerald-900">{request.adminReply}</p>
+                        {request.repliedAt && (
+                          <p className="mt-2 text-xs uppercase tracking-[0.14em] text-emerald-700/70">
+                            {locale === 'pt' ? 'Respondido em' : 'Replied on'} {formatSupportReplyDate(request.repliedAt, locale)}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {request.attachments && request.attachments.length > 0 && (
                       <div className="mt-3 flex flex-wrap gap-2">
                         {request.attachments.map((attachment) => (

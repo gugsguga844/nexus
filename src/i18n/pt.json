@@ -35,6 +35,204 @@
     "discard": "Descartar",
     "redirecting": "Redirecionando..."
   },
+  "auth": {
+    "footerCopyright": "© 2026 NexusMap. Todos os direitos reservados.",
+    "emailLabel": "Email",
+    "passwordLabel": "Senha",
+    "confirmPasswordLabel": "Confirmar senha",
+    "fullNameLabel": "Nome completo",
+    "showPassword": "Mostrar senha",
+    "hidePassword": "Ocultar senha",
+    "showPasswordConfirmation": "Mostrar confirmação de senha",
+    "hidePasswordConfirmation": "Ocultar confirmação de senha",
+    "keepLoggedIn": "Manter conectado",
+    "keepLoggedInDevice": "Manter conectado neste dispositivo",
+    "orContinueWith": "Ou continuar com",
+    "connecting": "Conectando...",
+    "login": {
+      "title": "Bem-vindo de volta",
+      "subtitle": "Entre na sua conta para continuar",
+      "sideTitle": "Transforme ideias soltas em conhecimento visual.",
+      "sideDescription": "Use o NexusMap para gerar mapas mentais estruturados a partir de prompts, PDFs, aulas, reuniões, vídeos e páginas web.",
+      "trusted": "Feito para estudantes, criadores e times de produto",
+      "forgotPassword": "Esqueceu a senha?",
+      "signingIn": "Entrando...",
+      "submit": "Entrar no workspace",
+      "resetSuccess": "Sua senha foi atualizada com sucesso. Entre com a nova senha quando quiser.",
+      "sessionExpired": "Sua sessão expirou por inatividade. Entre novamente para continuar.",
+      "authError": "Não conseguimos concluir a autenticação. Tente novamente.",
+      "noAccount": "Ainda não tem uma conta?",
+      "signUp": "Criar conta grátis",
+      "errors": {
+        "signIn": "Não foi possível entrar.",
+        "oauth": "Não foi possível continuar com este provedor."
+      }
+    },
+    "register": {
+      "title": "Criar conta",
+      "subtitle": "Comece com créditos gratuitos para testar",
+      "sideTitle": "Comece a visualizar suas ideias em segundos.",
+      "trusted": "Junte-se a criadores e pensadores construindo mapas melhores.",
+      "termsPrefix": "Eu concordo com os",
+      "terms": "Termos e Condições",
+      "termsAnd": "e a",
+      "privacy": "Política de Privacidade",
+      "creating": "Criando conta...",
+      "submit": "Criar minha conta",
+      "orSignUpWith": "Ou criar conta com",
+      "hasAccount": "Já tem uma conta?",
+      "signIn": "Entrar aqui",
+      "benefits": {
+        "instantTitle": "Geração instantânea",
+        "instantDescription": "Converta texto, áudio, PDFs, vídeos e páginas web em mapas mentais estruturados.",
+        "workflowTitle": "Fluxo visual completo",
+        "workflowDescription": "Explore o mapa, expanda nós, ajuste estilos e transforme conteúdo em ação.",
+        "syncTitle": "Workspace sempre salvo",
+        "syncDescription": "Acesse seus mapas recentes, insights e transcrições direto da sua biblioteca."
+      },
+      "errors": {
+        "passwordMismatch": "As senhas não coincidem.",
+        "terms": "Você precisa aceitar os Termos e a Política de Privacidade.",
+        "create": "Não foi possível criar a conta."
+      }
+    }
+  },
+  "landing": {
+    "header": {
+      "tagline": "Mapas para trabalho profundo",
+      "product": "Produto",
+      "workflows": "Fluxos",
+      "pricing": "Preços",
+      "login": "Entrar",
+      "start": "Começar"
+    },
+    "hero": {
+      "badge": "Mapas mentais product-led para trabalhos complexos",
+      "titleLine1": "Pare de só anotar.",
+      "titleLine2": "Veja o todo.",
+      "description": "Transforme prompts, PDFs, gravações, vídeos e páginas web em mapas mentais editáveis que você pode explorar, expandir e exportar em minutos.",
+      "pillInputs": "Prompt, arquivo, vídeo ou página",
+      "pillCanvas": "Canvas editável e insights"
+    },
+    "input": {
+      "tabs": {
+        "prompt": "Prompt",
+        "files": "Upload",
+        "web": "Web"
+      },
+      "hints": {
+        "prompt": "Comece por um tema, anotações ou uma ideia solta.",
+        "files": "Envie um PDF ou áudio e deixe o NexusMap estruturar o conteúdo.",
+        "web": "Cole um link do YouTube, artigo, doc ou página pública."
+      },
+      "promptPlaceholder": "Descreva uma aula, resuma uma reunião ou explique uma estratégia. O NexusMap organiza a estrutura.",
+      "promptNote": "De anotações soltas para mapa, resumo e ações.",
+      "dropTitle": "Solte um PDF ou áudio",
+      "dropDescription": "Vamos preparar o conteúdo para mapear assim que você continuar.",
+      "webPlaceholder": "https://exemplo.com/artigo-ou-video",
+      "webNote": "Extraia o conteúdo e navegue pelo assunto como um mapa.",
+      "generate": "Gerar mapa"
+    },
+    "trust": "Usado por pensadores, estudantes e times de produto.",
+    "features": {
+      "label": "Mostre, não conte",
+      "title": "Fluxos reais, com cara de produto premium.",
+      "description": "O produto deve fazer a venda. Mapas, insights, ações e transcrições mostram exatamente o valor do NexusMap.",
+      "workflow": {
+        "label": "Fluxo completo",
+        "title": "Do conteúdo ao mapa.",
+        "description": "Cole um link, envie um arquivo ou escreva um tema. O NexusMap transforma tudo em uma estrutura visual navegável.",
+        "coreNode": "Mapa central",
+        "panels": {
+          "summary": "Insights",
+          "actions": "Ações",
+          "transcript": "Transcrição"
+        }
+      },
+      "expand": {
+        "label": "Exploração com IA",
+        "title": "Expanda qualquer ideia.",
+        "description": "Use ações contextuais para aprofundar nós, fazer perguntas e adicionar detalhes quando precisar.",
+        "menuLabel": "Menu contextual",
+        "previewLabel": "Preview",
+        "items": {
+          "expand": "Expandir com IA",
+          "ask": "Perguntar à IA",
+          "subtitle": "Gerar detalhe",
+          "style": "Aplicar estilo"
+        }
+      },
+      "styling": {
+        "label": "Estilos",
+        "title": "Com a sua cara.",
+        "description": "Aplique temas, cores de ramificação, formas e tipografia que combinam com seu mapa.",
+        "sunset": "Mapa tema Sunset",
+        "panel": "Painel de estilo"
+      }
+    },
+    "pricing": {
+      "label": "Preços",
+      "title": "Pacotes simples para uso recorrente.",
+      "description": "Sem planos inchados. Compre créditos, gere mapas quando precisar e continue editando sem atrito.",
+      "mostPopular": "Mais escolhido",
+      "oneTime": "pagamento único",
+      "buy": "Comprar {name}",
+      "starter": {
+        "name": "Starter",
+        "description": "Uma forma rápida de transformar entradas soltas em mapas estruturados.",
+        "features": {
+          "credits": "50 créditos incluídos",
+          "editing": "Edição ilimitada",
+          "exports": "Exportações padrão"
+        }
+      },
+      "pro": {
+        "name": "Pro",
+        "description": "Para criadores e times que transformam conteúdo em fluxos repetíveis.",
+        "features": {
+          "credits": "215 créditos incluídos",
+          "expand": "Expansão de nós com IA",
+          "exports": "Exportações PDF e SVG em alta resolução",
+          "research": "Feito para sessões recorrentes de pesquisa"
+        }
+      }
+    },
+    "cta": {
+      "badge": "Produto em primeiro lugar, sem aparência genérica de IA",
+      "title": "Deixe o produto vender.",
+      "description": "Comece com um prompt, arquivo ou link e mostre o fluxo que as pessoas realmente querem usar.",
+      "button": "Começar grátis"
+    },
+    "authWall": {
+      "title": "Seu mapa está pronto para desbloquear.",
+      "description": "Crie sua conta para continuar no workspace e manter este conteúdo pronto para virar mapa.",
+      "savedInput": "Entrada salva:",
+      "freeCredits": "Você recebe 15 créditos grátis para começar.",
+      "claim": "Resgatar 15 créditos grátis",
+      "hasAccount": "Já tem uma conta?",
+      "signIn": "Entrar aqui.",
+      "benefits": {
+        "maps": "Mapas IA",
+        "setup": "Setup rápido",
+        "export": "Pronto para exportar"
+      },
+      "dismiss": "Deixar para depois"
+    },
+    "footer": {
+      "tagline": "Veja o todo mais rápido.",
+      "description": "Feito para estudantes, operadores e times de produto que precisam estruturar conteúdo bagunçado sem perder velocidade.",
+      "product": "Produto",
+      "demo": "Demo",
+      "features": "Recursos",
+      "pricing": "Preços",
+      "company": "Empresa",
+      "login": "Entrar",
+      "createAccount": "Criar conta",
+      "contact": "Contato",
+      "copyright": "© 2026 NexusMap. Pensamento product-led para ideias complexas.",
+      "flow": "Prompt. Upload. Explore. Exporte."
+    }
+  },
   "workspace": {
     "title": "Área de Trabalho",
     "searchPlaceholder": "Buscar mapas mentais...",
@@ -67,6 +265,8 @@
     "dropFilesDescription": "Compatível com arquivos `mp3`, `wav`, `m4a` e `pdf`.",
     "youtubePlaceholder": "https://www.youtube.com/watch?v=...",
     "youtubeHelp": "Use quando a fonte já existir no YouTube.",
+    "webPlaceholder": "Cole uma URL do YouTube ou de uma página web...",
+    "webHelp": "Use links do YouTube, artigos, docs, blogs ou páginas públicas.",
     "libraryLabel": "Biblioteca",
     "libraryTitle": "Conversões recentes",
     "libraryDescription": "Uma visão simples em formato de dashboard dos seus mapas mais recentes.",
@@ -80,6 +280,7 @@
       "audio": "Áudio",
       "document": "Documento",
       "prompt": "Prompt",
+      "web": "Web",
       "nexus": "Nexus",
       "page": "página",
       "pages": "páginas",
@@ -87,14 +288,30 @@
     },
     "actions": {
       "open": "Abrir",
-      "remove": "Remover"
+      "remove": "Remover",
+      "loadMore": "Carregar mais"
     },
     "errors": {
       "unsupportedFile": "Tipo de arquivo não suportado. Envie um arquivo de áudio (.mp3, .wav, .m4a) ou um documento PDF.",
       "processFile": "Falha ao processar o arquivo",
       "processPrompt": "Falha ao processar o prompt",
       "invalidYoutube": "Cole uma URL válida do YouTube (ex.: https://www.youtube.com/watch?v=...).",
-      "processYoutube": "Falha ao processar o vídeo do YouTube"
+      "processYoutube": "Falha ao processar o vídeo do YouTube",
+      "invalidWebUrl": "Cole uma URL pública válida, começando com http:// ou https://.",
+      "processWeb": "Falha ao processar a página web",
+      "webUnreadable": "Não conseguimos extrair texto suficiente desta página. Ela pode exigir login, bloquear robôs ou renderizar o conteúdo com JavaScript.",
+      "aiBusy": "Nosso provedor de IA está com alta demanda agora. Seu crédito foi reembolsado. Tente novamente em instantes.",
+      "aiIncomplete": "A IA retornou uma resposta incompleta desta vez. Seu crédito foi reembolsado. Tente novamente.",
+      "aiTooShallow": "A IA gerou um mapa raso demais para esse pedido. Seu crédito foi reembolsado. Tente novamente ou escolha um modelo mais forte.",
+      "modelUnavailable": "Este modelo de IA ainda não está disponível para sua conta.",
+      "rateLimited": "Muitas solicitações em pouco tempo. Aguarde um instante e tente novamente.",
+      "unauthorized": "Sua sessão expirou. Entre novamente para continuar.",
+      "transcriptUnavailable": "Não encontramos legendas para este vídeo. Tente outro vídeo ou envie um arquivo.",
+      "noClearSpeech": "Não detectamos fala clara no áudio. Envie um arquivo com voz audível.",
+      "pdfTooLarge": "O PDF é grande demais. O limite atual é 20 MB.",
+      "audioTooLarge": "O áudio é grande demais. O limite atual é 100 MB.",
+      "emptyPdf": "Não conseguimos extrair texto deste PDF. Ele pode ser uma imagem escaneada.",
+      "readPdf": "Não conseguimos ler este PDF. Ele pode estar corrompido, protegido por senha ou conter apenas imagens."
     },
     "progress": {
       "sendingToAi": "Enviando para a IA...",
@@ -102,6 +319,8 @@
       "buildingStructure": "Montando a estrutura...",
       "almostDone": "Quase pronto...",
       "extractingSubtitles": "Extraindo legendas...",
+      "readingWebPage": "Lendo a página web...",
+      "longRunningHint": "Modelos de maior qualidade podem levar um pouco mais. Estamos trabalhando no seu mapa.",
       "complete": "{progress}% concluído"
     },
     "loadingWorkspace": "Carregando workspace...",
@@ -167,6 +386,7 @@
       "generate_from_pdf": "Criação por PDF",
       "generate_from_audio": "Criação por áudio",
       "generate_from_youtube": "Criação por YouTube",
+      "generate_from_web": "Criação por página web",
       "ask_node_ai": "Perguntar para IA no nó",
       "ask_nexus_ai": "Perguntar para IA nos insights",
       "ask_nexus_ai_refund": "Reembolso do Perguntar para IA",
@@ -280,7 +500,28 @@
     "saveMap": "Salvar mapa",
     "saving": "Salvando...",
     "saved": "Salvo",
+    "style": "Estilo",
+    "styleSettings": "Configurações de estilo",
+    "autoLayout": "Organizar",
+    "autoLayoutTitle": "Organizar nós automaticamente",
     "addNode": "Adicionar nó",
+    "addNodeTitle": "Adicionar um novo nó",
+    "stickyNote": {
+      "button": "Nota",
+      "addTitle": "Adicionar uma nota adesiva",
+      "defaultBody": "Escreva uma ideia, lembrete ou pergunta."
+    },
+    "frames": {
+      "button": "Frame",
+      "addTitle": "Criar um frame para agrupar ideias",
+      "defaultLabel": "Grupo"
+    },
+    "bulk": {
+      "selected": "{count} selecionados",
+      "duplicate": "Duplicar",
+      "frame": "Criar frame",
+      "delete": "Excluir"
+    },
     "backToWorkspace": "Voltar ao workspace",
     "generating": {
       "png": "Gerando PNG...",
@@ -397,7 +638,8 @@
       "nodeShape": "Forma do nó",
       "resetNodeStyle": "Redefinir para o tema",
       "selectNode": "Selecione um nó",
-      "branchScopeNote": "Aplica-se a este nó e a todos os seus descendentes."
+      "branchScopeNote": "Aplica-se a este nó e a todos os seus descendentes.",
+      "connectionColorScope": "Esta cor altera apenas as conexões. Para colorir um ramo e seus nós, use a aba Ramo."
     },
     "options": {
       "bg": {
@@ -453,7 +695,8 @@
       "display": {
         "showIcons": "Mostrar ícones",
         "colorfulBranches": "Ramos coloridos",
-        "filledNodes": "Nós preenchidos"
+        "filledNodes": "Nós preenchidos",
+        "leafDots": "Marcadores nos detalhes"
       }
     }
   },
@@ -465,6 +708,8 @@
     "generateSubtitle": "Gerar subtítulo",
     "addChild": "Adicionar filho",
     "addSibling": "Adicionar irmão",
+    "sourceAnchor": "Adicionar fonte",
+    "sourceAnchorPrompt": "Cole uma referência opcional para este nó, como [03:42], página 12 ou uma URL:",
     "deleteNode": "Excluir nó",
     "notifications": {
       "insufficientCredits": "Créditos insuficientes! Esta ação custa 1 crédito. Atualize seu plano para continuar.",

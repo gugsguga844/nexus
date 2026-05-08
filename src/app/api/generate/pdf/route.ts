@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { generateInsightsWithGemini, getDemoResponse } from '@/lib/gemini-engine';
-import { checkAndDeductCredits, calculatePdfCost } from '@/lib/credits';
+import { getDemoResponse } from '@/lib/gemini-engine';
+import { generateInsightsWithSelectedModel } from '@/lib/selected-map-engine';
+import { applyModelCreditSurcharge, checkAndDeductCredits, calculatePdfCost } from '@/lib/credits';
 import { createServerSupabase } from '@/lib/supabase-server';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { parseGeminiMapModelPreference } from '@/lib/gemini-models';
+import { canUseGeminiModelPreference } from '@/lib/experimental-access';
 import type { OutputLanguage } from '@/lib/output-language';
 
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
@@ -44,6 +47,11 @@ export async function POST(request: NextRequest) {
       typeof rawOutputLanguage === 'string' && ['auto', 'en', 'pt', 'es', 'fr', 'de'].includes(rawOutputLanguage)
         ? rawOutputLanguage as OutputLanguage
         : 'auto';
+    const modelPreference = parseGeminiMapModelPreference(formData.get('modelPreference'));
+
+    if (!canUseGeminiModelPreference(user.email, modelPreference)) {
+      return NextResponse.json({ error: 'This Gemini model is not available for your account.' }, { status: 403 });
+    }
 
     if (!file) {
       return NextResponse.json({ error: 'Missing file' }, { status: 400 });
@@ -88,12 +96,13 @@ export async function POST(request: NextRequest) {
 
     // --- Dynamic credit cost based on page/word count ---
     const wordCount = extractedText.split(/\s+/).filter(Boolean).length;
-    const creditsRequired = calculatePdfCost(pdfPageCount, wordCount);
+    const creditsRequired = applyModelCreditSurcharge(calculatePdfCost(pdfPageCount, wordCount), modelPreference);
 
     // --- Credit check & deduction ---
     const creditResult = await checkAndDeductCredits(user.id, creditsRequired, 'generate_from_pdf', {
       pageCount: pdfPageCount,
       wordCount,
+      modelPreference,
     });
     if (!creditResult.ok) {
       return NextResponse.json(
@@ -102,15 +111,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // --- Generate mind map with Gemini ---
-    const geminiKey = process.env.GEMINI_API_KEY;
+    // --- Generate mind map with the selected AI profile ---
     const title = file.name.replace(/\.pdf$/i, '') || 'PDF Document';
 
-    if (!geminiKey) {
+    const insights = await generateInsightsWithSelectedModel(extractedText, title, {
+      outputLanguage,
+      modelPreference,
+      telemetry: {
+        userId: user.id,
+        sourceType: 'pdf',
+        route: '/api/generate/pdf',
+        metadata: {
+          pageCount: pdfPageCount,
+          wordCount,
+          fileSize: file.size,
+        },
+      },
+    });
+
+    if (!insights) {
       return NextResponse.json(getDemoResponse(title, extractedText));
     }
-
-    const insights = await generateInsightsWithGemini(extractedText, title, geminiKey, { outputLanguage });
     return NextResponse.json({
       title: insights.title,
       duration: '00:00',
