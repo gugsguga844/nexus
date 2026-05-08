@@ -110,7 +110,7 @@ function EditableText({ value, placeholder, className, hideWhenEmptyOnExport, on
 function useUpdateNodeData(nodeId: string) {
   const { setNodes } = useReactFlow();
   return useCallback(
-    (key: string, value: string | boolean) => {
+    (key: string, value: string | boolean | number | undefined) => {
       setNodes((nds) =>
         nds.map((n) =>
           n.id === nodeId ? { ...n, data: { ...n.data, [key]: value } } : n
@@ -118,6 +118,17 @@ function useUpdateNodeData(nodeId: string) {
       );
     },
     [nodeId, setNodes]
+  );
+}
+
+function SourceAnchorChip({ value }: { value?: unknown }) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+
+  return (
+    <div className="mt-2 inline-flex max-w-full items-center gap-1.5 rounded-full border border-blue-100 bg-blue-50/80 px-2 py-1 text-[10px] font-semibold text-blue-600">
+      <span className="material-symbols-outlined text-[13px]">link</span>
+      <span className="truncate">{value.trim()}</span>
+    </div>
   );
 }
 
@@ -367,6 +378,7 @@ export const CoreNode = memo(function CoreNode({ id, data, selected }: NodeProps
               onCommit={(v) => update('subtitle', v)}
             />
           ) : null}
+          <SourceAnchorChip value={d.sourceAnchor} />
         </div>
 
         <Handle id="source-right" type="source" position={Position.Right} className="!bg-primary !w-3 !h-3 !border-2 !border-white !shadow-sm" />
@@ -396,6 +408,7 @@ interface SubNodeData {
 
 export const SubNode = memo(function SubNode({ id, data, selected }: NodeProps) {
   const d = data as SubNodeData;
+  const { t } = useTranslation();
   const { theme, showNodeIcons, filledNodes } = useMapTheme();
   const update = useUpdateNodeData(id);
   const hasChildren = useHasAnyChildren(id);
@@ -503,6 +516,7 @@ export const SubNode = memo(function SubNode({ id, data, selected }: NodeProps) 
                 onCommit={(v) => update('subtitle', v)}
               />
             ) : null}
+            <SourceAnchorChip value={d.sourceAnchor} />
           </div>
         </div>
 
@@ -558,23 +572,309 @@ export const LeafNode = memo(function LeafNode({ id, data, selected }: NodeProps
         <Handle id="target-left" type="target" position={Position.Left} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="source-left" type="source" position={Position.Left} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
 
-        {/* Subtle dot indicator */}
         <div className="flex items-center gap-2">
-          <div
-            className="size-1.5 rounded-full shrink-0"
-            style={{ backgroundColor: (d as LeafNodeData).branchColor || '#cbd5e1' }}
-          />
+          {theme.showLeafDots && (
+            <div
+              className="size-1.5 rounded-full shrink-0"
+              style={{ backgroundColor: (d as LeafNodeData).branchColor || '#cbd5e1' }}
+            />
+          )}
           <EditableText
             value={d.label}
             className={`text-xs font-medium ${textClass} inline leading-relaxed`}
             onCommit={(v) => update('label', v)}
           />
         </div>
+        <SourceAnchorChip value={d.sourceAnchor} />
 
         <Handle id="source-right" type="source" position={Position.Right} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="target-right" type="target" position={Position.Right} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="source-bottom" type="source" position={Position.Bottom} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
         <Handle id="target-bottom" type="target" position={Position.Bottom} className="!bg-slate-300 !w-2 !h-2 !border-2 !border-white !opacity-0 !pointer-events-none" />
+      </div>
+    </div>
+  );
+});
+
+/* ─── Sticky Note ─── */
+
+const STICKY_COLORS = [
+  '#fff3a3', // Yellow
+  '#c9f0a4', // Green
+  '#aecbfa', // Blue
+  '#f6abb6', // Pink
+  '#ffc470', // Orange
+  '#d7aefb', // Purple
+  '#e8eaed', // Gray
+];
+
+const STICKY_FONT_SIZES = {
+  sm: 'text-sm leading-6',
+  md: 'text-base leading-7',
+  lg: 'text-lg leading-8',
+} as const;
+
+type StickyFontSize = keyof typeof STICKY_FONT_SIZES;
+type StickyResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+const STICKY_RESIZE_HANDLES: Array<{ direction: StickyResizeDirection; className: string }> = [
+  { direction: 'nw', className: '-left-2 -top-2 size-3 cursor-nwse-resize rounded-full' },
+  { direction: 'n', className: 'left-1/2 -top-2 h-3 w-7 -translate-x-1/2 cursor-ns-resize rounded-full' },
+  { direction: 'ne', className: '-right-2 -top-2 size-3 cursor-nesw-resize rounded-full' },
+  { direction: 'e', className: '-right-2 top-1/2 h-7 w-3 -translate-y-1/2 cursor-ew-resize rounded-full' },
+  { direction: 'se', className: '-bottom-2 -right-2 size-3 cursor-nwse-resize rounded-full' },
+  { direction: 's', className: '-bottom-2 left-1/2 h-3 w-7 -translate-x-1/2 cursor-ns-resize rounded-full' },
+  { direction: 'sw', className: '-bottom-2 -left-2 size-3 cursor-nesw-resize rounded-full' },
+  { direction: 'w', className: '-left-2 top-1/2 h-7 w-3 -translate-y-1/2 cursor-ew-resize rounded-full' },
+];
+
+interface StickyNoteData {
+  body?: string;
+  bodyHtml?: string;
+  color?: string;
+  fontSize?: StickyFontSize;
+  textAlign?: 'left' | 'center';
+  width?: number;
+  height?: number;
+  [key: string]: unknown;
+}
+
+export const StickyNoteNode = memo(function StickyNoteNode({ id, data, selected }: NodeProps) {
+  const d = data as StickyNoteData;
+  const { t } = useTranslation();
+  const update = useUpdateNodeData(id);
+  const noteRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const resizeStateRef = useRef<{
+    pointerId: number;
+    direction: string;
+    startX: number;
+    startY: number;
+    startWidth: number;
+    startHeight: number;
+  } | null>(null);
+  const bg = d.color || '#fff3a3';
+  const fontSize: StickyFontSize = d.fontSize || 'md';
+  const textAlign = d.textAlign || 'left';
+
+  useEffect(() => {
+    if (!editorRef.current) return;
+    const nextHtml = d.bodyHtml || d.body || '';
+    if (editorRef.current.innerHTML !== nextHtml) {
+      editorRef.current.innerHTML = nextHtml;
+    }
+  }, [d.body, d.bodyHtml]);
+
+  const saveBody = useCallback(() => {
+    update('bodyHtml', editorRef.current?.innerHTML || '');
+  }, [update]);
+
+  const format = useCallback((command: 'bold' | 'italic' | 'insertUnorderedList') => {
+    document.execCommand(command);
+    editorRef.current?.focus();
+    saveBody();
+  }, [saveBody]);
+
+  const startResize = useCallback((event: React.PointerEvent, direction: StickyResizeDirection) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const el = noteRef.current;
+    if (!el) return;
+
+    resizeStateRef.current = {
+      pointerId: event.pointerId,
+      direction,
+      startX: event.clientX,
+      startY: event.clientY,
+      startWidth: el.offsetWidth,
+      startHeight: el.offsetHeight,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }, []);
+
+  const moveResize = useCallback((event: React.PointerEvent) => {
+    const state = resizeStateRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const dx = event.clientX - state.startX;
+    const dy = event.clientY - state.startY;
+    const nextWidth = state.direction.includes('e')
+      ? state.startWidth + dx
+      : state.direction.includes('w')
+        ? state.startWidth - dx
+        : state.startWidth;
+    const nextHeight = state.direction.includes('s')
+      ? state.startHeight + dy
+      : state.direction.includes('n')
+        ? state.startHeight - dy
+        : state.startHeight;
+
+    update('width', Math.max(160, Math.round(nextWidth)));
+    update('height', Math.max(120, Math.round(nextHeight)));
+  }, [update]);
+
+  const endResize = useCallback((event: React.PointerEvent) => {
+    if (resizeStateRef.current?.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    event.stopPropagation();
+    resizeStateRef.current = null;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+  }, []);
+
+  return (
+    <div className="relative group">
+      {/* ── Floating Toolbar (Miro-style) — only when selected ── */}
+      {selected && (
+        <div
+          data-export-hide="true"
+          className="nodrag absolute -top-[52px] left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] animate-in fade-in zoom-in-95 duration-150"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          {/* Color palette */}
+          <div className="flex items-center gap-1 px-0.5">
+            {STICKY_COLORS.map((color) => (
+              <button
+                key={color}
+                type="button"
+                onClick={() => update('color', color)}
+                className={`size-[18px] rounded-full border-2 transition-all hover:scale-125 ${
+                  bg === color ? 'border-slate-600 scale-110 ring-1 ring-slate-400/30' : 'border-transparent shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]'
+                }`}
+                style={{ backgroundColor: color }}
+              />
+            ))}
+          </div>
+
+          <div className="mx-1.5 h-5 w-px bg-slate-200" />
+
+          {/* Text formatting */}
+          <button type="button" onClick={() => format('bold')} className="rounded-lg px-2 py-1 text-xs font-black text-slate-600 hover:bg-slate-100 transition-colors" title="Bold">
+            B
+          </button>
+          <button type="button" onClick={() => format('italic')} className="rounded-lg px-2 py-1 text-xs italic text-slate-600 hover:bg-slate-100 transition-colors" title="Italic">
+            I
+          </button>
+          <button type="button" onClick={() => format('insertUnorderedList')} className="rounded-lg p-1 text-slate-600 hover:bg-slate-100 transition-colors" title="Bullet list">
+            <span className="material-symbols-outlined text-[16px]">format_list_bulleted</span>
+          </button>
+
+          <div className="mx-1.5 h-5 w-px bg-slate-200" />
+
+          {/* Text alignment */}
+          <button
+            type="button"
+            onClick={() => update('textAlign', textAlign === 'center' ? 'left' : 'center')}
+            className={`rounded-lg p-1 text-slate-600 hover:bg-slate-100 transition-colors ${textAlign === 'center' ? 'bg-slate-100' : ''}`}
+            title={textAlign === 'center' ? 'Align left' : 'Align center'}
+          >
+            <span className="material-symbols-outlined text-[16px]">
+              {textAlign === 'center' ? 'format_align_center' : 'format_align_left'}
+            </span>
+          </button>
+
+          <div className="mx-1.5 h-5 w-px bg-slate-200" />
+
+          {/* Font size */}
+          {(['sm', 'md', 'lg'] as const).map((size) => (
+            <button
+              key={size}
+              type="button"
+              onClick={() => update('fontSize', size)}
+              className={`rounded-lg px-1.5 py-1 text-slate-600 hover:bg-slate-100 transition-colors ${
+                fontSize === size ? 'bg-slate-100 font-bold' : ''
+              }`}
+              style={{ fontSize: size === 'sm' ? 10 : size === 'md' ? 12 : 15, lineHeight: 1 }}
+              title={`Size ${size.toUpperCase()}`}
+            >
+              A
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ── Note Card ── */}
+      <div
+        ref={noteRef}
+        className={`nowheel min-h-[120px] min-w-[160px] overflow-hidden rounded-[2px] px-5 py-4 transition-shadow ${
+          selected
+            ? 'outline outline-2 outline-blue-500 shadow-[0_10px_18px_rgba(15,23,42,0.14)]'
+            : 'shadow-[0_8px_14px_rgba(15,23,42,0.13)] hover:shadow-[0_10px_18px_rgba(15,23,42,0.16)]'
+        }`}
+        style={{
+          background: bg,
+          width: d.width || 240,
+          height: d.height || 200,
+          borderWidth: 1,
+          borderColor: `color-mix(in srgb, ${bg} 70%, #000)`,
+          textAlign,
+        }}
+      >
+        <div
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          className={`nodrag nowheel h-full overflow-auto outline-none text-slate-950/85 empty:before:content-[attr(data-placeholder)] empty:before:text-slate-900/25 [&_ul]:list-disc [&_ul]:pl-5 ${STICKY_FONT_SIZES[fontSize]}`}
+          data-placeholder={t('dashboard.stickyNote.defaultBody')}
+          onBlur={saveBody}
+          onInput={saveBody}
+          onKeyDown={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
+        />
+      </div>
+
+      {selected && (
+        <>
+          {STICKY_RESIZE_HANDLES.map(({ direction, className }) => (
+            <button
+              key={direction}
+              type="button"
+              aria-label={`Resize ${direction}`}
+              className={`nodrag nopan absolute z-20 bg-white shadow-[0_1px_4px_rgba(15,23,42,0.24)] ring-1 ring-slate-300 ${className}`}
+              onPointerDown={(event) => startResize(event, direction)}
+              onPointerMove={moveResize}
+              onPointerUp={endResize}
+              onPointerCancel={endResize}
+            />
+          ))}
+        </>
+      )}
+    </div>
+  );
+});
+
+/* ─── Frame / Group ─── */
+
+interface FrameNodeData {
+  label?: string;
+  width?: number;
+  height?: number;
+  [key: string]: unknown;
+}
+
+export const FrameNode = memo(function FrameNode({ id, data, selected }: NodeProps) {
+  const d = data as FrameNodeData;
+  const { t } = useTranslation();
+  const update = useUpdateNodeData(id);
+
+  return (
+    <div
+      className={`rounded-[28px] border-2 border-dashed bg-white/[0.035] px-5 py-4 backdrop-blur-[1px] transition-colors ${
+        selected ? 'border-orange-400/80 ring-4 ring-orange-300/20' : 'border-slate-300/60'
+      }`}
+      style={{
+        width: d.width || 520,
+        height: d.height || 320,
+      }}
+    >
+      <div className="inline-flex rounded-full border border-white/70 bg-white/80 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-slate-500 shadow-sm">
+        <EditableText
+          value={d.label || ''}
+          placeholder={t('dashboard.frames.defaultLabel')}
+          className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500"
+          onCommit={(v) => update('label', v)}
+        />
       </div>
     </div>
   );
@@ -586,4 +886,6 @@ export const nodeTypes = {
   core: CoreNode,
   sub: SubNode,
   leaf: LeafNode,
+  sticky: StickyNoteNode,
+  frame: FrameNode,
 };

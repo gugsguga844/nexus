@@ -32,11 +32,9 @@ export async function GET(request: NextRequest) {
         subject,
         message,
         status,
+        admin_reply,
+        replied_at,
         created_at,
-        profiles:user_id (
-          display_name,
-          email
-        ),
         support_request_attachments (
           id,
           request_id,
@@ -62,7 +60,37 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to load support requests.' }, { status: 500 });
     }
 
-    return NextResponse.json({ requests: data ?? [] });
+    const rows = data ?? [];
+    const userIds = [...new Set(rows.map((row) => row.user_id).filter(Boolean))];
+
+    let profilesById = new Map<string, { display_name: string | null; email: string | null }>();
+    if (userIds.length > 0) {
+      const { data: profiles, error: profilesError } = await supabaseAdmin
+        .from('profiles')
+        .select('id, display_name, email')
+        .in('id', userIds);
+
+      if (profilesError) {
+        console.error('support admin profiles load error:', profilesError);
+      } else {
+        profilesById = new Map(
+          (profiles ?? []).map((profile) => [
+            profile.id,
+            {
+              display_name: profile.display_name ?? null,
+              email: profile.email ?? null,
+            },
+          ])
+        );
+      }
+    }
+
+    const requests = rows.map((row) => ({
+      ...row,
+      profiles: profilesById.get(row.user_id) ?? null,
+    }));
+
+    return NextResponse.json({ requests });
   } catch (err) {
     console.error('support admin unexpected error:', err);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

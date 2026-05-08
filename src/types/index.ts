@@ -63,6 +63,8 @@ export interface SupportRequest {
   message: string;
   status: SupportRequestStatus;
   createdAt: Date;
+  adminReply?: string | null;
+  repliedAt?: Date | null;
   attachments?: SupportRequestAttachment[];
 }
 

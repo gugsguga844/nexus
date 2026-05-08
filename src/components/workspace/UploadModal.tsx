@@ -9,7 +9,10 @@ import {
   defaultOutputLanguageForLocale,
   type OutputLanguage,
 } from '@/lib/output-language';
+import type { GeminiMapModelPreference } from '@/lib/gemini-models';
+import { canUseExperimentalGeminiModels } from '@/lib/experimental-access';
 import OutputLanguageMenu from '@/components/workspace/OutputLanguageMenu';
+import ExperimentalModelMenu from '@/components/workspace/ExperimentalModelMenu';
 
 interface UploadModalProps {
   onClose: () => void;
@@ -24,6 +27,8 @@ export default function UploadModal({ onClose }: UploadModalProps) {
   const { locale, t } = useTranslation();
   const router = useRouter();
   const [outputLanguage, setOutputLanguage] = useState<OutputLanguage>(() => defaultOutputLanguageForLocale(locale));
+  const [modelPreference, setModelPreference] = useState<GeminiMapModelPreference>('auto');
+  const canUseExperimentalModels = canUseExperimentalGeminiModels(user?.email);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
@@ -46,6 +51,7 @@ export default function UploadModal({ onClose }: UploadModalProps) {
       const formData = new FormData();
       formData.append('audio', file);
       formData.append('outputLanguage', outputLanguage);
+      formData.append('modelPreference', modelPreference);
 
       setProgress(30);
 
@@ -126,7 +132,14 @@ export default function UploadModal({ onClose }: UploadModalProps) {
               className="hidden"
             />
             <div className="mt-6 flex items-center justify-between gap-3">
-              <OutputLanguageMenu value={outputLanguage} onChange={setOutputLanguage} />
+              <div className="flex items-center gap-3">
+                <OutputLanguageMenu value={outputLanguage} onChange={setOutputLanguage} />
+                <ExperimentalModelMenu
+                  value={modelPreference}
+                  onChange={setModelPreference}
+                  showExperimentalOptions={canUseExperimentalModels}
+                />
+              </div>
               <button
                 onClick={handleUpload}
                 disabled={!file}

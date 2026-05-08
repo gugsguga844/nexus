@@ -3,10 +3,12 @@
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { useRouter } from 'next/navigation';
+import { useTranslation } from '@/lib/i18n';
 
 export default function LandingHeader() {
   const { user } = useAuth();
   const router = useRouter();
+  const { t } = useTranslation();
 
   const handleStart = () => {
     if (user) {
@@ -25,31 +27,31 @@ export default function LandingHeader() {
           </div>
           <div>
             <div className="text-[15px] font-semibold tracking-[-0.03em] text-slate-950">NexusMap</div>
-            <div className="text-[11px] text-slate-500">Maps for deep work</div>
+            <div className="text-[11px] text-slate-500">{t('landing.header.tagline')}</div>
           </div>
         </Link>
 
         <nav className="hidden items-center gap-8 lg:flex">
-          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#product">Product</a>
-          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#features">Workflows</a>
-          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#pricing">Pricing</a>
+          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#product">{t('landing.header.product')}</a>
+          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#features">{t('landing.header.workflows')}</a>
+          <a className="text-sm font-medium text-slate-500 transition-colors hover:text-slate-950" href="#pricing">{t('landing.header.pricing')}</a>
         </nav>
 
         <div className="flex items-center gap-3">
           {user ? (
             <Link href="/workspace" className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 sm:inline-flex">
-              Workspace
+              {t('brand.workspace')}
             </Link>
           ) : (
             <button onClick={handleStart} className="hidden text-sm font-medium text-slate-600 transition-colors hover:text-slate-950 sm:inline-flex">
-              Log in
+              {t('landing.header.login')}
             </button>
           )}
           <button
             onClick={handleStart}
             className="inline-flex items-center justify-center rounded-full bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-slate-800"
           >
-            Start mapping
+            {t('landing.header.start')}
           </button>
         </div>
       </div>

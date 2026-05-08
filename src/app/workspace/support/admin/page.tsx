@@ -7,6 +7,7 @@ import { useTranslation } from '@/lib/i18n';
 import { isSupportAdminEmail } from '@/lib/support-admin';
 import {
   formatSupportAttachmentSize,
+  formatSupportReplyDate,
   formatSupportRequestDate,
   getSupportStatusClasses,
   getSupportStatusLabel,
@@ -59,6 +60,8 @@ export default function SupportAdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [statusDrafts, setStatusDrafts] = useState<Record<string, SupportRequestStatus>>({});
 
   const canAccess = useMemo(() => isSupportAdminEmail(user?.email), [user?.email]);
 
@@ -100,6 +103,16 @@ export default function SupportAdminPage() {
       }));
 
       setRequests(mapped);
+      setReplyDrafts(
+        Object.fromEntries(
+          mapped.map((request) => [request.id, request.adminReply ?? ''])
+        )
+      );
+      setStatusDrafts(
+        Object.fromEntries(
+          mapped.map((request) => [request.id, request.status])
+        )
+      );
       setLoading(false);
     }
 
@@ -112,10 +125,11 @@ export default function SupportAdminPage() {
 
   const handleStatusChange = async (requestId: string, status: SupportRequestStatus) => {
     setUpdatingId(requestId);
+    const adminReply = replyDrafts[requestId] ?? '';
     const response = await fetch(`/api/support/admin/requests/${requestId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, adminReply }),
     });
     const data = await response.json().catch(() => null);
 
@@ -138,6 +152,14 @@ export default function SupportAdminPage() {
     };
 
     setRequests((current) => current.map((item) => (item.id === requestId ? updated : item)));
+    setReplyDrafts((current) => ({
+      ...current,
+      [requestId]: updated.adminReply ?? '',
+    }));
+    setStatusDrafts((current) => ({
+      ...current,
+      [requestId]: updated.status,
+    }));
     setUpdatingId(null);
   };
 
@@ -310,6 +332,35 @@ export default function SupportAdminPage() {
                         </div>
                       </div>
                     )}
+
+                    <div className="mt-4 rounded-[22px] border border-slate-200 bg-white px-4 py-4">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                          {locale === 'pt' ? 'Devolutiva ao usuário' : 'Reply to user'}
+                        </p>
+                        {request.repliedAt && request.adminReply && (
+                          <span className="text-xs text-slate-400">
+                            {locale === 'pt' ? 'Última resposta:' : 'Last reply:'} {formatSupportReplyDate(request.repliedAt, locale)}
+                          </span>
+                        )}
+                      </div>
+                      <textarea
+                        value={replyDrafts[request.id] ?? ''}
+                        onChange={(event) =>
+                          setReplyDrafts((current) => ({
+                            ...current,
+                            [request.id]: event.target.value,
+                          }))
+                        }
+                        rows={4}
+                        placeholder={
+                          locale === 'pt'
+                            ? 'Ex.: Identificamos o problema e reembolsamos 3 créditos. A correção já entrou em produção.'
+                            : 'e.g. We identified the issue and refunded 3 credits. The fix is already in production.'
+                        }
+                        className="mt-3 w-full resize-none rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-900 outline-none transition focus:border-orange-300 focus:ring-4 focus:ring-orange-100"
+                      />
+                    </div>
                   </div>
 
                   <div className="w-full xl:w-56">
@@ -317,8 +368,13 @@ export default function SupportAdminPage() {
                       {locale === 'pt' ? 'Mover status' : 'Move status'}
                     </label>
                     <select
-                      value={request.status}
-                      onChange={(event) => handleStatusChange(request.id, event.target.value as SupportRequestStatus)}
+                      value={statusDrafts[request.id] ?? request.status}
+                      onChange={(event) =>
+                        setStatusDrafts((current) => ({
+                          ...current,
+                          [request.id]: event.target.value as SupportRequestStatus,
+                        }))
+                      }
                       disabled={updatingId === request.id}
                       className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-orange-300 focus:ring-4 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
@@ -333,6 +389,20 @@ export default function SupportAdminPage() {
                         {locale === 'pt' ? 'Salvando alteração...' : 'Saving change...'}
                       </p>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => handleStatusChange(request.id, statusDrafts[request.id] ?? request.status)}
+                      disabled={updatingId === request.id}
+                      className="mt-3 inline-flex w-full items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {updatingId === request.id
+                        ? locale === 'pt'
+                          ? 'Salvando...'
+                          : 'Saving...'
+                        : locale === 'pt'
+                          ? 'Salvar devolutiva'
+                          : 'Save reply'}
+                    </button>
                   </div>
                 </div>
               </article>

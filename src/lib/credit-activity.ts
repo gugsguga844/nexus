@@ -22,6 +22,7 @@ export function formatCreditActivityLabel(
     generate_from_pdf: { en: 'Created from PDF', pt: 'Criação por PDF' },
     generate_from_audio: { en: 'Created from audio', pt: 'Criação por áudio' },
     generate_from_youtube: { en: 'Created from YouTube', pt: 'Criação por YouTube' },
+    generate_from_web: { en: 'Created from web page', pt: 'Criação por página web' },
     ask_node_ai: { en: 'Ask AI on node', pt: 'Perguntar para IA no nó' },
     ask_nexus_ai: { en: 'Ask AI in insights', pt: 'Perguntar para IA nos insights' },
     ask_nexus_ai_refund: { en: 'Ask AI refund', pt: 'Reembolso do Perguntar para IA' },

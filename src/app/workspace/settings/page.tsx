@@ -302,12 +302,7 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <div className="rounded-[24px] border border-orange-100 bg-[#fff8f3] px-4 py-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-700/70">
-                  {locale === 'pt' ? 'Saldo atual' : 'Current balance'}
-                </p>
-                <p className="mt-1 text-2xl font-semibold tracking-[-0.05em] text-slate-950">{credits}</p>
-              </div>
+
             </div>
 
             <div className="mt-6 grid gap-5 md:grid-cols-2">
@@ -529,7 +524,9 @@ export default function SettingsPage() {
                   {locale === 'pt' ? 'Ativa neste navegador' : 'Active in this browser'}
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
-                  {locale === 'pt' ? 'Saia com segurança sempre que estiver em um dispositivo compartilhado.' : 'Sign out whenever you are on a shared device.'}
+                  {locale === 'pt'
+                    ? 'Sessões sem atividade expiram automaticamente. Em dispositivos compartilhados, ainda vale sair manualmente.'
+                    : 'Inactive sessions expire automatically. On shared devices, it is still best to sign out manually.'}
                 </p>
               </div>
             </div>

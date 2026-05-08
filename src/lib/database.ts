@@ -5,17 +5,39 @@ function getClient() {
   return createClient();
 }
 
-export async function getUserNexusList(userId: string): Promise<NexusDocument[]> {
+interface NexusListOptions {
+  limit?: number;
+  offset?: number;
+}
+
+export async function getUserNexusList(userId: string, options: NexusListOptions = {}): Promise<NexusDocument[]> {
   const supabase = getClient();
-  const { data, error } = await supabase
+  const limit = options.limit ?? 12;
+  const offset = options.offset ?? 0;
+
+  const query = supabase
     .from('nexus')
-    .select('*')
+    .select('id,title,duration,page_count,source,action_items,react_flow_data,thumbnail_url,status,created_at')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false });
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+
+  const { data, error } = await query;
 
   if (error) throw error;
 
   return (data ?? []).map(mapRow);
+}
+
+export async function getUserNexusCount(userId: string): Promise<number> {
+  const supabase = getClient();
+  const { count, error } = await supabase
+    .from('nexus')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId);
+
+  if (error) throw error;
+  return count ?? 0;
 }
 
 export async function getNexusById(userId: string, nexusId: string): Promise<NexusDocument | null> {

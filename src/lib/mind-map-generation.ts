@@ -38,6 +38,7 @@ type RichnessLevel = 'short' | 'medium' | 'dense' | 'very_dense';
 type PromptScope = 'broad_knowledge' | 'narrow_task' | 'creative' | 'structured_brief' | 'general';
 type PromptIntent =
   | 'general'
+  | 'technical_comparison'
   | 'strategic_business'
   | 'worldbuilding'
   | 'religion_scripture'
@@ -144,10 +145,12 @@ function getRichnessTargets(level: RichnessLevel): RichnessTargets {
 
 function analyzePromptScope(text: string): PromptScopeProfile {
   const normalized = text.trim().toLowerCase();
+  const searchable = normalized.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (!normalized) return { scope: 'general', intent: 'general' };
 
   const broadKnowledgeOpeners = [
     'tell me about',
+    'tell me',
     'explain',
     'overview of',
     'what is',
@@ -155,6 +158,25 @@ function analyzePromptScope(text: string): PromptScopeProfile {
     'summarize',
     'describe',
     'walk me through',
+    'generate a mind map about',
+    'create a mind map about',
+    'make a mind map about',
+    'gere para mim um mapa mental sobre',
+    'gere um mapa mental sobre',
+    'crie um mapa mental sobre',
+    'cria um mapa mental sobre',
+    'faca um mapa mental sobre',
+    'faça um mapa mental sobre',
+    'me fale sobre',
+    'fale-me sobre',
+    'fale sobre',
+    'explique',
+    'o que e',
+    'o que é',
+    'visao geral de',
+    'visão geral de',
+    'resuma',
+    'descreva',
   ];
 
   const narrowTaskOpeners = [
@@ -167,6 +189,17 @@ function analyzePromptScope(text: string): PromptScopeProfile {
     'build a',
     'write a',
     'draft a',
+    'crie um plano para',
+    'criar um plano para',
+    'monte um plano para',
+    'me ajude',
+    'me de passos',
+    'me dê passos',
+    'como eu',
+    'como fazer',
+    'construa um',
+    'escreva um',
+    'rascunhe um',
   ];
 
   const creativeOpeners = [
@@ -177,79 +210,165 @@ function analyzePromptScope(text: string): PromptScopeProfile {
     'build a world',
     'create a character',
     'brainstorm a',
+    'crie uma historia',
+    'crie uma história',
+    'escreva uma historia',
+    'escreva uma história',
+    'invente um',
+    'desenhe um mundo',
+    'construa um mundo',
+    'crie um personagem',
+    'brainstorm de',
   ];
 
   const strategicBusinessKeywords = [
     'saas',
     'launch',
+    'lancamento',
+    'lançamento',
     'go to market',
     'gtm',
+    'mercado',
     'pricing',
+    'preco',
+    'preço',
     'onboarding',
     'acquisition',
+    'aquisicao',
+    'aquisição',
     'marketing',
     'sales',
+    'vendas',
     'retention',
+    'retencao',
+    'retenção',
     'analytics',
+    'metricas',
+    'métricas',
     'product hunt',
     'mvp',
   ];
 
+  const technicalComparisonKeywords = [
+    'compare',
+    'comparison',
+    'versus',
+    ' vs ',
+    ' vs.',
+    'architecture',
+    'arquitetura',
+    'microservices',
+    'microsservicos',
+    'microsserviços',
+    'monolith',
+    'monolithic',
+    'monolitica',
+    'monolítica',
+    'deploy',
+    'deployment',
+    'escalabilidade',
+    'scalability',
+    'infraestrutura',
+    'infrastructure',
+    'kubernetes',
+    'docker',
+  ];
+
   const worldbuildingKeywords = [
     'fantasy',
+    'fantasia',
     'world',
+    'mundo',
     'kingdom',
+    'reino',
     'lore',
     'magic',
+    'magia',
     'faction',
+    'faccao',
+    'facção',
     'race',
+    'raca',
+    'raça',
     'species',
+    'especie',
+    'espécie',
     'geography',
+    'geografia',
     'realm',
     'empire',
+    'imperio',
+    'império',
     'myth',
+    'mito',
   ];
 
   const religionKeywords = [
     'bible',
+    'biblia',
+    'bíblia',
     'scripture',
+    'escritura',
     'theology',
+    'teologia',
     'testament',
+    'testamento',
     'gospel',
+    'evangelho',
     'christianity',
+    'cristianismo',
     'god',
+    'deus',
     'church',
+    'igreja',
     'hebrew',
+    'hebraico',
     'biblical',
+    'biblico',
+    'bíblico',
   ];
 
   const historicalKeywords = [
     'history of',
+    'historia de',
+    'história de',
     'overview of',
     'civilization',
+    'civilizacao',
+    'civilização',
     'war',
+    'guerra',
     'empire',
+    'imperio',
+    'império',
     'revolution',
+    'revolucao',
+    'revolução',
     'historical',
+    'historico',
+    'histórico',
     'ancient',
+    'antigo',
     'medieval',
   ];
 
   const inferIntent = (): PromptIntent => {
-    if (strategicBusinessKeywords.some((keyword) => normalized.includes(keyword))) return 'strategic_business';
-    if (worldbuildingKeywords.some((keyword) => normalized.includes(keyword))) return 'worldbuilding';
-    if (religionKeywords.some((keyword) => normalized.includes(keyword))) return 'religion_scripture';
-    if (historicalKeywords.some((keyword) => normalized.includes(keyword))) return 'historical_explanatory';
+    if (technicalComparisonKeywords.some((keyword) => searchable.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) return 'technical_comparison';
+    if (strategicBusinessKeywords.some((keyword) => searchable.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) return 'strategic_business';
+    if (worldbuildingKeywords.some((keyword) => searchable.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) return 'worldbuilding';
+    if (religionKeywords.some((keyword) => searchable.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) return 'religion_scripture';
+    if (historicalKeywords.some((keyword) => searchable.includes(keyword.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) return 'historical_explanatory';
     return 'general';
   };
 
   const intent = inferIntent();
+  const wordCount = normalized.split(/\s+/).filter(Boolean).length;
 
-  if (broadKnowledgeOpeners.some((opener) => normalized.startsWith(opener))) {
-    return { scope: 'broad_knowledge', intent, suggestedLevel: 'dense' };
+  if (broadKnowledgeOpeners.some((opener) => searchable.startsWith(opener.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) {
+    return { scope: 'broad_knowledge', intent, suggestedLevel: intent === 'religion_scripture' ? 'very_dense' : 'dense' };
   }
 
-  if (narrowTaskOpeners.some((opener) => normalized.startsWith(opener))) {
+  if (narrowTaskOpeners.some((opener) => searchable.startsWith(opener.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) {
     return {
       scope: 'narrow_task',
       intent: intent === 'general' ? 'strategic_business' : intent,
@@ -257,7 +376,7 @@ function analyzePromptScope(text: string): PromptScopeProfile {
     };
   }
 
-  if (creativeOpeners.some((opener) => normalized.startsWith(opener))) {
+  if (creativeOpeners.some((opener) => searchable.startsWith(opener.normalize('NFD').replace(/[\u0300-\u036f]/g, '')))) {
     return {
       scope: 'creative',
       intent: intent === 'general' ? 'worldbuilding' : intent,
@@ -269,7 +388,11 @@ function analyzePromptScope(text: string): PromptScopeProfile {
     return { scope: 'structured_brief', intent, suggestedLevel: 'medium' };
   }
 
-  if (normalized.split(/\s+/).length <= 8 && !normalized.includes('\n')) {
+  if (intent !== 'general' && wordCount <= 14 && !normalized.includes('\n')) {
+    return { scope: 'broad_knowledge', intent, suggestedLevel: intent === 'religion_scripture' ? 'very_dense' : 'dense' };
+  }
+
+  if (wordCount <= 10 && !normalized.includes('\n')) {
     return { scope: 'broad_knowledge', intent, suggestedLevel: 'dense' };
   }
 
@@ -288,6 +411,15 @@ interface PromptDimensionRule {
 
 function getIntentDimensionRules(intent: PromptIntent): PromptDimensionRule[] {
   switch (intent) {
+    case 'technical_comparison':
+      return [
+        { label: 'deployment speed', keywords: ['deploy', 'deployment', 'release', 'ci/cd', 'velocidade', 'implantacao', 'implantação'] },
+        { label: 'scalability', keywords: ['scale', 'scalability', 'scalable', 'escalabilidade', 'horizontal', 'vertical'] },
+        { label: 'maintenance complexity', keywords: ['maintenance', 'complexity', 'coupling', 'debug', 'observability', 'manutencao', 'manutenção', 'complexidade'] },
+        { label: 'infrastructure cost', keywords: ['cost', 'infra', 'infrastructure', 'cloud', 'custos', 'infraestrutura'] },
+        { label: 'ideal scenarios', keywords: ['ideal', 'scenario', 'use case', 'fit', 'quando usar', 'cenario', 'cenário'] },
+        { label: 'tools and technologies', keywords: ['docker', 'kubernetes', 'aws', 'ec2', 'container', 'database', 'ferramenta', 'tecnologia'] },
+      ];
     case 'strategic_business':
       return [
         { label: 'market and audience', keywords: ['market', 'audience', 'customer', 'icp', 'position', 'research'] },
@@ -335,6 +467,53 @@ function getIntentDimensionRules(intent: PromptIntent): PromptDimensionRule[] {
         { label: 'variants or debates', keywords: ['variant', 'debate', 'difference', 'controversy', 'interpretation'] },
       ];
   }
+}
+
+function extractExplicitPromptCategories(text: string) {
+  const normalized = text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[“”"'`]/g, '')
+    .toLowerCase();
+
+  const matches = Array.from(
+    normalized.matchAll(/(?:^|[\s;:,])(?:\d+[\).]|[-*•])\s*([^.;\n]+?)(?=(?:\s+\d+[\).])|[.;\n]|$)/g)
+  );
+
+  return matches
+    .map((match) => match[1]?.trim() ?? '')
+    .map((item) => item.replace(/\s+/g, ' '))
+    .filter((item) => item.length >= 4 && item.length <= 80)
+    .slice(0, 12);
+}
+
+function normalizeForMatching(text: string) {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function countMatchedExplicitCategories(nodes: MindMapNode[], categories: string[]) {
+  if (!categories.length) return 0;
+  const haystack = normalizeForMatching(
+    nodes
+      .map((node) => `${node.data?.label ?? ''} ${node.data?.subtitle ?? ''}`)
+      .join(' ')
+  );
+
+  return categories.filter((category) => {
+    const normalizedCategory = normalizeForMatching(category);
+    const terms = normalizedCategory.split(' ').filter((term) => term.length > 2);
+    if (!terms.length) return false;
+
+    const exactMatch = normalizedCategory.length > 4 && haystack.includes(normalizedCategory);
+    const termCoverage = terms.filter((term) => haystack.includes(term)).length / terms.length;
+    return exactMatch || termCoverage >= 0.7;
+  }).length;
 }
 
 function formatIntentDimensionInstructions(intent: PromptIntent) {
@@ -446,10 +625,16 @@ ${intentDimensions}`;
   }
 
   if (promptScope.scope === 'structured_brief') {
+    const explicitCategories = extractExplicitPromptCategories(text);
+    const explicitCategoryInstruction = explicitCategories.length >= 2
+      ? `\nDetected explicit required categories:\n${explicitCategories.map((category) => `- ${category}`).join('\n')}\n- Preserve these categories as visible sub-topics or clearly visible child branches.`
+      : '';
+
     return `=== PROMPT-SPECIFIC EXPANSION RULE ===
 This prompt already contains a structured brief.
 - Preserve the user's structure where possible.
 - Expand each major branch with concrete supporting leaves so the map becomes useful, not just a restatement of the brief.
+${explicitCategoryInstruction}
 ${intentDimensions}`;
   }
 
@@ -510,8 +695,9 @@ export function buildMindMapPrompt(params: {
   model: string;
   outputLanguage?: OutputLanguage;
   validationFeedback?: MindMapValidationResult;
+  compactOutput?: boolean;
 }) {
-  const { text, title, sourceType, model, outputLanguage = 'auto', validationFeedback } = params;
+  const { text, title, sourceType, model, outputLanguage = 'auto', validationFeedback, compactOutput = false } = params;
   const richness = analyzeSourceRichness(text, sourceType);
   const actionRules = sourceType === 'audio' ? audioActionRules() : generalActionRules();
 
@@ -524,6 +710,7 @@ ${getOutputLanguageInstruction(outputLanguage)}
 
 === SUMMARY ===
 Write a concise 2-sentence executive summary.
+${compactOutput ? '- Be especially concise. Prefer short, information-dense sentences.' : ''}
 
 === DETAILED INSIGHTS ===
 Create 3 to 5 specific detailed insights that highlight notable concepts, entities, metrics, decisions, or themes from the source.
@@ -531,6 +718,7 @@ Each detailed insight must include:
 - "title": short label
 - "description": one concise explanatory sentence
 - "timestamp": the most relevant timestamp in [MM:SS] format when the transcript includes timestamps
+${compactOutput ? '- Keep each description extremely concise and avoid unnecessary wording.' : ''}
 
 ${actionRules}
 
@@ -585,6 +773,7 @@ Quality rules:
 - Create an incoming edge for every node except "core".
 - Cover all major themes so a reader can understand the full content from the map alone.
 - Do not include bullet points in any label.
+${compactOutput ? '- Be maximally concise across summary, detailed insights, action items, and node labels to fit within a structured JSON response.' : ''}
 
 Edge rules:
 - All edges: type "default", style: {"stroke": "#94a3b8", "strokeWidth": 2}
@@ -796,6 +985,8 @@ export function validateMindMapOutput(
       subTopicLeafCounts.every((count) => count === subTopicLeafCounts[0]);
     const subTopicNodes = nodes.filter((node) => node.type === 'sub');
     const matchedDimensionFamilies = countMatchedDimensionFamilies(subTopicNodes, promptIntentRules);
+    const explicitCategories = promptScope.scope === 'structured_brief' ? extractExplicitPromptCategories(text) : [];
+    const matchedExplicitCategories = countMatchedExplicitCategories(nodes, explicitCategories);
 
     if (promptScope.scope === 'broad_knowledge') {
       if (subNodes < targetSubTopicsFloor) {
@@ -839,11 +1030,14 @@ export function validateMindMapOutput(
       }
     }
 
-    if (promptScope.scope === 'narrow_task' || promptScope.scope === 'structured_brief') {
-      if (matchedDimensionFamilies < Math.min(4, promptIntentRules.length)) {
-        reasons.push(
-          `The map does not cover enough execution-relevant dimensions for this prompt type (matched ${matchedDimensionFamilies}/${promptIntentRules.length}).`
-        );
+    if (promptScope.scope === 'structured_brief') {
+      if (explicitCategories.length >= 2) {
+        const requiredCategoryMatches = Math.max(2, Math.ceil(explicitCategories.length * 0.75));
+        if (matchedExplicitCategories < requiredCategoryMatches) {
+          reasons.push(
+            `The map does not preserve enough explicit categories from the user's brief (matched ${matchedExplicitCategories}/${explicitCategories.length}).`
+          );
+        }
       }
     }
   }

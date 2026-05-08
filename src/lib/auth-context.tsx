@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode, useMemo, useRef, useCallback } from 'react';
 import { createClient } from './supabase';
-import type { User } from '@supabase/supabase-js';
+import type { Provider, User } from '@supabase/supabase-js';
 
 export interface AppUser {
   id: string;
@@ -23,8 +23,11 @@ interface AuthContextType {
   refreshProfile: () => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<void>;
   updateAvatar: (file: File) => Promise<void>;
-  signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (fullName: string, email: string, password: string) => Promise<void>;
+  signInWithEmail: (email: string, password: string, options?: { rememberSession?: boolean }) => Promise<void>;
+  signUpWithEmail: (fullName: string, email: string, password: string, options?: { rememberSession?: boolean }) => Promise<void>;
+  signInWithOAuth: (provider: Provider, options?: { nextPath?: string; rememberSession?: boolean }) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
+  updatePassword: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -41,8 +44,22 @@ const AuthContext = createContext<AuthContextType>({
   updateAvatar: async () => { },
   signInWithEmail: async () => { },
   signUpWithEmail: async () => { },
+  signInWithOAuth: async () => { },
+  requestPasswordReset: async () => { },
+  updatePassword: async () => { },
   signOut: async () => { },
 });
+
+const SESSION_POLICY_KEY = 'nexusmap:session-policy';
+const SESSION_LAST_ACTIVITY_KEY = 'nexusmap:last-activity';
+const SESSION_STARTED_AT_KEY = 'nexusmap:session-started-at';
+const SESSION_EXPIRED_NOTICE_KEY = 'nexusmap:session-expired';
+const SESSION_IDLE_TIMEOUT_DEFAULT_MS = 12 * 60 * 60 * 1000;
+const SESSION_IDLE_TIMEOUT_REMEMBERED_MS = 7 * 24 * 60 * 60 * 1000;
+const SESSION_MAX_AGE_DEFAULT_MS = 24 * 60 * 60 * 1000;
+const SESSION_MAX_AGE_REMEMBERED_MS = 30 * 24 * 60 * 60 * 1000;
+
+type SessionPolicy = 'default' | 'remembered';
 
 function mapUser(u: User): AppUser {
   const meta = u.user_metadata ?? {};
@@ -63,6 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [verificationBonusClaimed, setVerificationBonusClaimed] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
   const newUserRef = useRef(false);
+  const activityLastPersistedRef = useRef(0);
+  const sessionCheckIntervalRef = useRef<number | null>(null);
 
   const markJustSignedUp = useCallback((userId: string) => {
     if (typeof window === 'undefined') return;
@@ -72,6 +91,120 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // ignore
     }
   }, []);
+
+  const getBrowserOrigin = useCallback(() => {
+    if (typeof window === 'undefined') {
+      return process.env.NEXT_PUBLIC_APP_URL ?? '';
+    }
+    return window.location.origin;
+  }, []);
+
+  const setSessionPolicy = useCallback((policy: SessionPolicy) => {
+    if (typeof window === 'undefined') return;
+    const now = Date.now().toString();
+    try {
+      localStorage.setItem(SESSION_POLICY_KEY, policy);
+      localStorage.setItem(SESSION_LAST_ACTIVITY_KEY, now);
+      localStorage.setItem(SESSION_STARTED_AT_KEY, now);
+      localStorage.removeItem(SESSION_EXPIRED_NOTICE_KEY);
+      activityLastPersistedRef.current = Number(now);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const clearSessionPolicy = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.removeItem(SESSION_POLICY_KEY);
+      localStorage.removeItem(SESSION_LAST_ACTIVITY_KEY);
+      localStorage.removeItem(SESSION_STARTED_AT_KEY);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const getSessionPolicy = useCallback((): SessionPolicy => {
+    if (typeof window === 'undefined') return 'default';
+    try {
+      const stored = localStorage.getItem(SESSION_POLICY_KEY);
+      return stored === 'remembered' ? 'remembered' : 'default';
+    } catch {
+      return 'default';
+    }
+  }, []);
+
+  const getSessionLimits = useCallback((policy: SessionPolicy) => {
+    return policy === 'remembered'
+      ? {
+          idleTimeoutMs: SESSION_IDLE_TIMEOUT_REMEMBERED_MS,
+          maxAgeMs: SESSION_MAX_AGE_REMEMBERED_MS,
+        }
+      : {
+          idleTimeoutMs: SESSION_IDLE_TIMEOUT_DEFAULT_MS,
+          maxAgeMs: SESSION_MAX_AGE_DEFAULT_MS,
+        };
+  }, []);
+
+  const markSessionActivity = useCallback((force = false) => {
+    if (typeof window === 'undefined') return;
+    const now = Date.now();
+    if (!force && now - activityLastPersistedRef.current < 60 * 1000) return;
+
+    try {
+      localStorage.setItem(SESSION_LAST_ACTIVITY_KEY, String(now));
+      activityLastPersistedRef.current = now;
+      if (!localStorage.getItem(SESSION_STARTED_AT_KEY)) {
+        localStorage.setItem(SESSION_STARTED_AT_KEY, String(now));
+      }
+      if (!localStorage.getItem(SESSION_POLICY_KEY)) {
+        localStorage.setItem(SESSION_POLICY_KEY, 'default');
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const isSessionExpired = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+
+    try {
+      const policy = getSessionPolicy();
+      const { idleTimeoutMs, maxAgeMs } = getSessionLimits(policy);
+      const now = Date.now();
+      const lastActivity = Number(localStorage.getItem(SESSION_LAST_ACTIVITY_KEY) ?? 0);
+      const startedAt = Number(localStorage.getItem(SESSION_STARTED_AT_KEY) ?? lastActivity ?? 0);
+
+      if (!lastActivity || !startedAt) return false;
+      if (now - lastActivity > idleTimeoutMs) return true;
+      if (now - startedAt > maxAgeMs) return true;
+      return false;
+    } catch {
+      return false;
+    }
+  }, [getSessionLimits, getSessionPolicy]);
+
+  const expireCurrentSession = useCallback(async () => {
+    clearSessionPolicy();
+
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(SESSION_EXPIRED_NOTICE_KEY, '1');
+      } catch {
+        // ignore
+      }
+    }
+
+    await supabase.auth.signOut();
+    setUser(null);
+    setCredits(0);
+    setIdentityVerified(false);
+    setVerificationBonusClaimed(false);
+    setIsNewUser(false);
+    if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
+      window.location.href = '/login?session=expired';
+    }
+  }, [clearSessionPolicy, supabase]);
 
   async function ensureProfile(supaUser: User) {
     const mapped = mapUser(supaUser);
@@ -248,8 +381,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    if (!user) {
+      if (sessionCheckIntervalRef.current) {
+        window.clearInterval(sessionCheckIntervalRef.current);
+        sessionCheckIntervalRef.current = null;
+      }
+      return;
+    }
+
+    markSessionActivity(true);
+
+    const activityEvents: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'scroll', 'focus', 'touchstart'];
+    const handleActivity = () => markSessionActivity();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        markSessionActivity(true);
+      }
+    };
+
+    activityEvents.forEach((eventName) => window.addEventListener(eventName, handleActivity, { passive: true }));
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    sessionCheckIntervalRef.current = window.setInterval(() => {
+      if (isSessionExpired()) {
+        expireCurrentSession().catch(() => undefined);
+      }
+    }, 60 * 1000);
+
+    return () => {
+      activityEvents.forEach((eventName) => window.removeEventListener(eventName, handleActivity));
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (sessionCheckIntervalRef.current) {
+        window.clearInterval(sessionCheckIntervalRef.current);
+        sessionCheckIntervalRef.current = null;
+      }
+    };
+  }, [expireCurrentSession, isSessionExpired, markSessionActivity, user]);
+
+  useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
+        if (isSessionExpired()) {
+          expireCurrentSession().finally(() => setLoading(false));
+          return;
+        }
+        if (typeof window !== 'undefined' && !localStorage.getItem(SESSION_POLICY_KEY)) {
+          setSessionPolicy('default');
+        } else {
+          markSessionActivity(true);
+        }
         ensureProfile(session.user);
       }
       setLoading(false);
@@ -257,8 +437,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
+        if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') {
+          if (typeof window !== 'undefined' && !localStorage.getItem(SESSION_POLICY_KEY)) {
+            setSessionPolicy('default');
+          } else {
+            markSessionActivity(true);
+          }
+        }
         ensureProfile(session.user);
       } else {
         setUser(null);
@@ -266,6 +453,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIdentityVerified(false);
         setVerificationBonusClaimed(false);
         setIsNewUser(false);
+        clearSessionPolicy();
       }
       setLoading(false);
     });
@@ -274,13 +462,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const signInWithEmail = async (email: string, password: string) => {
+  const signInWithEmail = async (email: string, password: string, options?: { rememberSession?: boolean }) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    setSessionPolicy(options?.rememberSession ? 'remembered' : 'default');
     if (data.user) await ensureProfile(data.user);
   };
 
-  const signUpWithEmail = async (fullName: string, email: string, password: string) => {
+  const signUpWithEmail = async (fullName: string, email: string, password: string, options?: { rememberSession?: boolean }) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -291,11 +480,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error) throw error;
+    setSessionPolicy(options?.rememberSession ? 'remembered' : 'default');
     if (data.user) await ensureProfile(data.user);
+  };
+
+  const signInWithOAuth = async (provider: Provider, options?: { nextPath?: string; rememberSession?: boolean }) => {
+    const nextPath = options?.nextPath && options.nextPath.startsWith('/') ? options.nextPath : '/workspace';
+    setSessionPolicy(options?.rememberSession ? 'remembered' : 'default');
+
+    const redirectTo = `${getBrowserOrigin()}/auth/callback?next=${encodeURIComponent(nextPath)}`;
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo,
+      },
+    });
+
+    if (error) throw error;
+    if (data.url) {
+      window.location.href = data.url;
+    }
+  };
+
+  const requestPasswordReset = async (email: string) => {
+    const redirectTo = `${getBrowserOrigin()}/auth/callback?next=${encodeURIComponent('/auth/reset-password')}`;
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+    if (error) throw error;
+  };
+
+  const updatePassword = async (password: string) => {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    markSessionActivity(true);
   };
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    clearSessionPolicy();
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(SESSION_EXPIRED_NOTICE_KEY);
+      } catch {
+        // ignore
+      }
+    }
     setUser(null);
     setCredits(0);
     setIdentityVerified(false);
@@ -318,6 +546,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updateAvatar,
         signInWithEmail,
         signUpWithEmail,
+        signInWithOAuth,
+        requestPasswordReset,
+        updatePassword,
         signOut,
       }}
     >

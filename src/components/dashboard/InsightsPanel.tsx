@@ -51,7 +51,7 @@ function parseTranscriptBlocks(transcript: string): TranscriptBlock[] {
     .map((block) => block.trim())
     .filter(Boolean)
     .map((block) => {
-      const match = block.match(/^\[(\d{2}:\d{2}(?::\d{2})?)\]\s*(.*)$/s);
+      const match = block.match(/^\[(\d{2}:\d{2}(?::\d{2})?)\]\s*([\s\S]*)$/);
       return {
         timestamp: match ? `[${match[1]}]` : '',
         text: match ? match[2].trim() : block,
